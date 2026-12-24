@@ -110,7 +110,7 @@ func (v *Vault) openUntil(ctx context.Context, until uint64) (*chain.State, erro
 		return nil, err
 	}
 	o.Revocations = v.Revocations
-	o.Known = v.Memory.Revocations()
+	o.Known = v.Memory.Revocations(v.Root)
 	st, err := chain.Verify(recs, o)
 	if err != nil {
 		return st, err
@@ -119,7 +119,7 @@ func (v *Vault) openUntil(ctx context.Context, until uint64) (*chain.State, erro
 		return st, err
 	}
 	if until == 0 {
-		if err := v.Memory.Update(st.Vault, st.Head, st.Lists); err != nil {
+		if err := v.Memory.Update(st.Vault, st.Head, v.Root, st.Lists); err != nil {
 			return st, fmt.Errorf("vault: remembering the head: %w", err)
 		}
 	}
@@ -197,7 +197,7 @@ func (v *Vault) Init(ctx context.Context, o InitOptions) (chain.VaultID, error) 
 	if err := v.Memory.Bind(v.Location, id); err != nil {
 		return id, err
 	}
-	return id, v.Memory.Update(id, chain.Head{Seq: 1, Hash: rec.Hash()}, nil)
+	return id, v.Memory.Update(id, chain.Head{Seq: 1, Hash: rec.Hash()}, v.Root, nil)
 }
 
 // appendRecord builds the next record from the state's head, checks it as any
@@ -225,13 +225,13 @@ func (v *Vault) appendRecord(ctx context.Context, st *chain.State, signerCert *c
 		// A list that could not be remembered is refused before it is appended,
 		// not after: a record this client then could not account for would be
 		// in the vault already.
-		if err := v.Memory.Fits(carriedLists(kind, body)); err != nil {
+		if err := v.Memory.Fits(v.Root, carriedLists(kind, body)); err != nil {
 			return st, err
 		}
 		err = v.Store.Append(ctx, rec.Bytes())
 		if err == nil {
 			p.Commit(st)
-			if err := v.Memory.Update(st.Vault, st.Head, st.Lists); err != nil {
+			if err := v.Memory.Update(st.Vault, st.Head, v.Root, st.Lists); err != nil {
 				return st, err
 			}
 			return st, nil

@@ -307,7 +307,7 @@ func TestMemoryFile(t *testing.T) {
 		t.Fatalf("remembered head %v %v", h, err)
 	}
 	// A head is only replaced by a later one.
-	if err := m.Update(v.Env.Vault, chain.Head{Seq: 1}, nil); err != nil {
+	if err := m.Update(v.Env.Vault, chain.Head{Seq: 1}, v.Env.Root.Public(), nil); err != nil {
 		t.Fatal(err)
 	}
 	if h, _ := m.Head(v.Env.Vault); h.Seq != 2 {
@@ -337,7 +337,7 @@ func TestRevocationsAreRemembered(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, _ := OpenMemory(v.Mem)
-	got := m.Revocations()
+	got := m.Revocations(v.Env.Root.Public())
 	if e, ok := got[v.RecipCerts[1].Serial]; !ok || e.From != 2 || e.Reason != cert.Retired {
 		t.Fatalf("remembered revocations: %v", got)
 	}

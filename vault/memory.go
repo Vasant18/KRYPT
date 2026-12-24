@@ -15,10 +15,13 @@ import (
 
 	"github.com/Vasant18/krypt/cert"
 	"github.com/Vasant18/krypt/chain"
+	"github.com/Vasant18/krypt/sign"
+	"github.com/Vasant18/krypt/suite"
 )
 
-// maxRevoked bounds how many revoked certificates a memory keeps. Past it the
-// memory refuses the operation: it never forgets a revocation to make room.
+// maxRevoked bounds how many revoked certificates a memory keeps, over all
+// roots. Past it the memory refuses the operation: it never forgets a
+// revocation to make room.
 const maxRevoked = 1 << 20
 
 // ErrTooManyRevocations means the memory has no room for another revocation.
@@ -28,24 +31,33 @@ var ErrTooManyRevocations = errors.New("vault: too many revoked certificates to 
 // vault back to an earlier state without being noticed: the newest head it
 // verified for each vault, and the revocation lists it has seen.
 type Memory struct {
-	path    string
-	mu      sync.Mutex
-	data    memoryFile
-	revoked cert.Revocations // what Revoked in data says, parsed
+	path string
+	mu   sync.Mutex
+	data memoryFile
+	// revoked is what Revoked in data says, parsed, by the root whose lists
+	// said it: a root's revocations speak for its own vaults only.
+	revoked map[sign.KeyID]cert.Revocations
+	listNum map[sign.KeyID]uint64
 	max     int
 }
 
 type memoryFile struct {
 	Vaults map[string]rememberedHead `json:"vaults"`
 	// Revoked is every revoked certificate seen, with the strictest entry for
-	// each, so nothing the root has revoked is forgotten.
+	// each and the root that revoked it, so nothing a root has revoked is
+	// forgotten and nothing a root has revoked is applied to another's vaults.
 	Revoked []revokedEntry `json:"revoked,omitempty"`
+	// ListNumbers is the highest revocation list number seen from each root. It
+	// is shown to the operator; verification does not depend on it, because
+	// lists only add to what is revoked.
+	ListNumbers map[string]uint64 `json:"list_numbers,omitempty"`
 	// Locations binds where a store is (an address or a path) to the vault it
 	// holds, so a store cannot later pass off another vault as that one.
 	Locations map[string]string `json:"locations,omitempty"`
 }
 
 type revokedEntry struct {
+	Root   string `json:"root"` // the root's key ID
 	Serial string `json:"serial"`
 	Reason string `json:"reason"` // "retired" or "compromised"
 	From   uint64 `json:"from"`
@@ -59,7 +71,7 @@ type rememberedHead struct {
 // OpenMemory reads the memory file at path; a missing file is an empty memory.
 func OpenMemory(path string) (*Memory, error) {
 	m := &Memory{path: path, data: memoryFile{Vaults: map[string]rememberedHead{}, Locations: map[string]string{}},
-		revoked: cert.Revocations{}, max: maxRevoked}
+		revoked: map[sign.KeyID]cert.Revocations{}, listNum: map[sign.KeyID]uint64{}, max: maxRevoked}
 	b, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return m, nil
@@ -79,19 +91,55 @@ func OpenMemory(path string) (*Memory, error) {
 		m.data.Locations = map[string]string{}
 	}
 	for _, r := range m.data.Revoked {
-		serial, err := cert.ParseSerial(r.Serial)
+		root, err := parseKeyID(r.Root)
+		serial, serr := cert.ParseSerial(r.Serial)
 		reason := cert.Retired
 		if r.Reason == "compromised" {
 			reason = cert.Compromised
 		} else if r.Reason != "retired" {
 			err = errors.New("an unknown reason")
 		}
-		if err != nil || r.From == 0 {
+		if err != nil || serr != nil || r.From == 0 {
 			return nil, fmt.Errorf("vault: %s: a remembered revocation is not valid", path)
 		}
-		m.revoked.AddEntry(cert.Entry{Serial: serial, Reason: reason, From: r.From})
+		m.add(root, cert.Entry{Serial: serial, Reason: reason, From: r.From})
+	}
+	for k, n := range m.data.ListNumbers {
+		root, err := parseKeyID(k)
+		if err != nil || n == 0 {
+			return nil, fmt.Errorf("vault: %s: a remembered list number is not valid", path)
+		}
+		m.listNum[root] = n
 	}
 	return m, nil
+}
+
+func parseKeyID(s string) (sign.KeyID, error) {
+	var id sign.KeyID
+	b, err := hex.DecodeString(s)
+	if err != nil || len(b) != len(id) {
+		return id, errors.New("a key ID is 32 hex digits")
+	}
+	copy(id[:], b)
+	return id, nil
+}
+
+// add merges one entry into a root's set.
+func (m *Memory) add(root sign.KeyID, e cert.Entry) {
+	set := m.revoked[root]
+	if set == nil {
+		set = cert.Revocations{}
+		m.revoked[root] = set
+	}
+	set.AddEntry(e)
+}
+
+func (m *Memory) count() int {
+	n := 0
+	for _, set := range m.revoked {
+		n += len(set)
+	}
+	return n
 }
 
 // Binding is the vault a location was bound to, if it was.
@@ -151,59 +199,91 @@ func (m *Memory) Head(v chain.VaultID) (*chain.Head, error) {
 	return h, nil
 }
 
-// Revocations is every revocation remembered: the strictest entry for each
-// certificate.
-func (m *Memory) Revocations() cert.Revocations {
-	if m == nil {
+// Revocations is what one root has revoked, as far as this client has seen:
+// the strictest entry for each certificate. What other roots revoked is not in
+// it.
+func (m *Memory) Revocations(root *sign.PublicKey) cert.Revocations {
+	if m == nil || root == nil {
 		return nil
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.revoked.Clone()
+	return m.revoked[root.ID()].Clone()
 }
 
-// Fits says whether the revocations in these lists can all be remembered,
-// without remembering them: to refuse an operation before it has any effect.
-func (m *Memory) Fits(lists []*cert.List) error {
+// ListNumber is the highest revocation list number seen from a root.
+func (m *Memory) ListNumber(root *sign.PublicKey) uint64 {
+	if m == nil || root == nil {
+		return 0
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.listNum[root.ID()]
+}
+
+// merged is the root's set with the lists merged in, after checking the root
+// signed each list: a memory takes no one's word for what a root revoked.
+func (m *Memory) merged(root *sign.PublicKey, lists []*cert.List) (cert.Revocations, int, error) {
+	pol := suite.Policy{Sigs: []suite.Sig{root.Scheme}}
+	set := m.revoked[root.ID()].Clone()
+	if set == nil {
+		set = cert.Revocations{}
+	}
+	for _, l := range lists {
+		if err := l.Check(root, pol); err != nil {
+			return nil, 0, fmt.Errorf("vault: a revocation list that this root did not sign: %w", err)
+		}
+		set.Add(l)
+	}
+	total := m.count() - len(m.revoked[root.ID()]) + len(set)
+	if total > m.max {
+		return nil, 0, ErrTooManyRevocations
+	}
+	return set, total, nil
+}
+
+// Fits says whether the revocations in these lists, from this root, can all be
+// remembered, without remembering them: to refuse an operation before it has
+// any effect.
+func (m *Memory) Fits(root *sign.PublicKey, lists []*cert.List) error {
+	if m == nil || m.path == "" || len(lists) == 0 {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, _, err := m.merged(root, lists)
+	return err
+}
+
+// Update remembers a verified head, and the revocations in the lists seen,
+// under the root that signed them. A head is only ever replaced by a later one,
+// and a head with no sequence number is not remembered.
+// If the revocations cannot all be kept it changes nothing and returns
+// ErrTooManyRevocations.
+func (m *Memory) Update(v chain.VaultID, head chain.Head, root *sign.PublicKey, lists []*cert.List) error {
 	if m == nil || m.path == "" {
 		return nil
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	merged := m.revoked.Clone()
-	for _, l := range lists {
-		merged.Add(l)
-	}
-	if len(merged) > m.max {
-		return ErrTooManyRevocations
-	}
-	return nil
-}
-
-// Update remembers a verified head, and the revocations in the lists seen. A
-// head is only ever replaced by a later one. If the revocations cannot all be
-// kept it changes nothing and returns ErrTooManyRevocations.
-func (m *Memory) Update(v chain.VaultID, head chain.Head, lists []*cert.List) error {
-	if m == nil || m.path == "" {
-		return nil
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	merged := m.revoked.Clone()
-	for _, l := range lists {
-		merged.Add(l)
-	}
-	if len(merged) > m.max {
-		return ErrTooManyRevocations
+	set, _, err := m.merged(root, lists)
+	if err != nil {
+		return err
 	}
 	changed := false
-	if old, ok := m.data.Vaults[v.String()]; !ok || head.Seq > old.Seq {
+	if old, ok := m.data.Vaults[v.String()]; head.Seq != 0 && (!ok || head.Seq > old.Seq) {
 		m.data.Vaults[v.String()] = rememberedHead{head.Seq, head.Hash.String()}
 		changed = true
 	}
-	if !sameRevocations(merged, m.revoked) {
-		m.revoked = merged
+	if !sameRevocations(set, m.revoked[root.ID()]) {
+		m.revoked[root.ID()] = set
 		changed = true
+	}
+	for _, l := range lists {
+		if l.Number > m.listNum[root.ID()] {
+			m.listNum[root.ID()] = l.Number
+			changed = true
+		}
 	}
 	if !changed {
 		return nil
@@ -214,10 +294,16 @@ func (m *Memory) Update(v chain.VaultID, head chain.Head, lists []*cert.List) er
 // save writes the memory file: whole, then moved into place. The lock is held.
 func (m *Memory) save() error {
 	m.data.Revoked = m.data.Revoked[:0]
-	for serial, e := range m.revoked {
-		m.data.Revoked = append(m.data.Revoked, revokedEntry{Serial: serial.String(), Reason: e.Reason.String(), From: e.From})
+	for root, set := range m.revoked {
+		for serial, e := range set {
+			m.data.Revoked = append(m.data.Revoked, revokedEntry{Root: hex.EncodeToString(root[:]), Serial: serial.String(), Reason: e.Reason.String(), From: e.From})
+		}
 	}
-	slices.SortFunc(m.data.Revoked, func(a, b revokedEntry) int { return strings.Compare(a.Serial, b.Serial) })
+	slices.SortFunc(m.data.Revoked, func(a, b revokedEntry) int { return strings.Compare(a.Root+a.Serial, b.Root+b.Serial) })
+	m.data.ListNumbers = map[string]uint64{}
+	for root, n := range m.listNum {
+		m.data.ListNumbers[hex.EncodeToString(root[:])] = n
+	}
 	b, err := json.MarshalIndent(m.data, "", "  ")
 	if err != nil {
 		return err

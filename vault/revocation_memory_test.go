@@ -36,7 +36,7 @@ func TestARevocationIsNotForgottenToMakeRoom(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := v.V.Memory.Update(v.Env.Vault, chain.Head{Seq: 1}, []*cert.List{l}); err != nil {
+		if err := v.V.Memory.Update(v.Env.Vault, chain.Head{Seq: 1}, v.Env.Root.Public(), []*cert.List{l}); err != nil {
 			t.Fatalf("list %d: %v", i, err)
 		}
 	}
@@ -53,7 +53,7 @@ func TestARevocationIsNotForgottenToMakeRoom(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := again.Revocations(); len(got) != 300 {
+	if got := again.Revocations(v.Env.Root.Public()); len(got) != 300 {
 		t.Fatalf("%d revocations after a reload, want 300", len(got))
 	}
 }
@@ -74,11 +74,11 @@ func TestTheStrictestEntryIsKept(t *testing.T) {
 	} {
 		mem, _ := OpenMemory(filepath.Join(t.TempDir(), "m.json"))
 		for _, l := range order {
-			if err := mem.Update(v.Env.Vault, chain.Head{Seq: 1}, []*cert.List{l}); err != nil {
+			if err := mem.Update(v.Env.Vault, chain.Head{Seq: 1}, v.Env.Root.Public(), []*cert.List{l}); err != nil {
 				t.Fatal(err)
 			}
 		}
-		if e := mem.Revocations()[s]; e.Reason != cert.Compromised || e.From != 4 {
+		if e := mem.Revocations(v.Env.Root.Public())[s]; e.Reason != cert.Compromised || e.From != 4 {
 			t.Fatalf("entry %+v, want compromised from 4", e)
 		}
 	}
@@ -100,29 +100,29 @@ func TestAFullMemoryRefusesRatherThanForgets(t *testing.T) {
 		}
 		return l
 	}
-	if err := mem.Update(v.Env.Vault, chain.Head{Seq: 1}, []*cert.List{mk(1, 1, 2)}); err != nil {
+	if err := mem.Update(v.Env.Vault, chain.Head{Seq: 1}, v.Env.Root.Public(), []*cert.List{mk(1, 1, 2)}); err != nil {
 		t.Fatal(err)
 	}
-	before := len(mem.Revocations())
-	err := mem.Update(v.Env.Vault, chain.Head{Seq: 9}, []*cert.List{mk(2, 3)})
+	before := len(mem.Revocations(v.Env.Root.Public()))
+	err := mem.Update(v.Env.Vault, chain.Head{Seq: 9}, v.Env.Root.Public(), []*cert.List{mk(2, 3)})
 	if !errors.Is(err, ErrTooManyRevocations) {
 		t.Fatalf("got %v", err)
 	}
-	if len(mem.Revocations()) != before {
+	if len(mem.Revocations(v.Env.Root.Public())) != before {
 		t.Fatal("a refused update changed what is remembered")
 	}
 	if h, _ := mem.Head(v.Env.Vault); h == nil || h.Seq == 9 {
 		t.Fatal("a refused update moved the remembered head")
 	}
 	// The same entries again need no room.
-	if err := mem.Update(v.Env.Vault, chain.Head{Seq: 1}, []*cert.List{mk(3, 1, 2)}); err != nil {
+	if err := mem.Update(v.Env.Vault, chain.Head{Seq: 1}, v.Env.Root.Public(), []*cert.List{mk(3, 1, 2)}); err != nil {
 		t.Fatalf("entries already remembered: %v", err)
 	}
 	// A stricter entry for one already remembered needs none either.
-	if err := mem.Fits([]*cert.List{mk(4, 1)}); err != nil {
+	if err := mem.Fits(v.Env.Root.Public(), []*cert.List{mk(4, 1)}); err != nil {
 		t.Fatal(err)
 	}
-	if err := mem.Fits([]*cert.List{mk(5, 3)}); !errors.Is(err, ErrTooManyRevocations) {
+	if err := mem.Fits(v.Env.Root.Public(), []*cert.List{mk(5, 3)}); !errors.Is(err, ErrTooManyRevocations) {
 		t.Fatalf("Fits: %v", err)
 	}
 }
@@ -169,14 +169,14 @@ func TestRevocationsPersistInTheFile(t *testing.T) {
 	path := filepath.Join(v.Dir, "r.json")
 	mem, _ := OpenMemory(path)
 	l, _ := cert.NewList(v.Env.Root, 1, v.Env.Now, []cert.Entry{{Serial: fakeSerial(7), Reason: cert.Compromised, From: 12}})
-	if err := mem.Update(v.Env.Vault, chain.Head{Seq: 1}, []*cert.List{l}); err != nil {
+	if err := mem.Update(v.Env.Vault, chain.Head{Seq: 1}, v.Env.Root.Public(), []*cert.List{l}); err != nil {
 		t.Fatal(err)
 	}
 	again, err := OpenMemory(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if e := again.Revocations()[fakeSerial(7)]; e.Reason != cert.Compromised || e.From != 12 {
+	if e := again.Revocations(v.Env.Root.Public())[fakeSerial(7)]; e.Reason != cert.Compromised || e.From != 12 {
 		t.Fatalf("entry after a reload: %+v", e)
 	}
 	writeFile(t, path, `{"vaults":{},"revoked":[{"serial":"zz","reason":"retired","from":1}]}`)

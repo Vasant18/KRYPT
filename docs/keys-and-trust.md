@@ -55,7 +55,13 @@ accept them.
 
 A client remembers every revocation it has seen, one entry per certificate with
 the strictest of what it has been shown (the earliest `from`, the stronger
-reason), in its state file. Nothing is forgotten to make room: past about a
+reason), in its state file. Entries are kept **per root**, under the key ID of the
+root that signed the list, and only the current vault's root's entries reach
+the verifier: what one root revoked says nothing about another root's
+vaults, and a list is checked against the root it is filed under before it is
+kept. The file also keeps the highest list number seen from each root; it is
+shown to the operator and nothing depends on it, because lists only add to
+what is revoked. Nothing is forgotten to make room: past about a
 million revoked certificates the client refuses to go on, and says so, because
 a revocation it dropped is one a rolled-back or substituted vault could hide.
 A new revocation that cannot be remembered is refused before it is appended.
