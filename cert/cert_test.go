@@ -2,6 +2,7 @@ package cert
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 	"testing/cryptotest"
@@ -97,11 +98,14 @@ func TestCheckRefusals(t *testing.T) {
 	if err := c.Check(other.root.Public(), pol, at); err == nil || !strings.Contains(err.Error(), "not issued by this root") {
 		t.Errorf("a certificate checks under another root, or says the wrong thing: %v", err)
 	}
-	if c.Check(f.root.Public(), pol, t0.Add(-time.Second)) == nil {
-		t.Error("a certificate is valid before it begins")
+	if err := c.Check(f.root.Public(), pol, t0.Add(-time.Second)); !errors.Is(err, ErrValidity) {
+		t.Errorf("a certificate is valid before it begins, or the error is not ErrValidity: %v", err)
 	}
-	if c.Check(f.root.Public(), pol, t0.AddDate(1, 0, 1)) == nil {
-		t.Error("a certificate is valid after it ends")
+	if err := c.Check(f.root.Public(), pol, t0.AddDate(1, 0, 1)); !errors.Is(err, ErrValidity) {
+		t.Errorf("a certificate is valid after it ends, or the error is not ErrValidity: %v", err)
+	}
+	if err := c.Check(other.root.Public(), pol, at); errors.Is(err, ErrValidity) {
+		t.Error("a forged certificate is reported as merely out of date")
 	}
 	if c.Check(f.root.Public(), pol, t0) != nil || c.Check(f.root.Public(), pol, t0.AddDate(1, 0, 0)) != nil {
 		t.Error("the first and last second of validity are refused")

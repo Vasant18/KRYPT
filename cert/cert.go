@@ -34,6 +34,10 @@ const (
 	maxSuiteList = 16
 )
 
+// ErrValidity is wrapped by Check's error when a certificate is outside its
+// validity period, so a caller can tell that apart from a forged one.
+var ErrValidity = errors.New("outside its validity period")
+
 // Usage says what a certified key may do.
 type Usage uint8
 
@@ -227,7 +231,7 @@ func (c *Certificate) Check(root *sign.PublicKey, pol suite.Policy, at time.Time
 		return fmt.Errorf("cert: %s: %w", c.Serial, err)
 	}
 	if t := at.Unix(); t < c.NotBefore || t > c.NotAfter {
-		return fmt.Errorf("cert: %s is not valid at %s", c.Serial, at.UTC().Format(time.RFC3339))
+		return fmt.Errorf("cert: %s is not valid at %s: %w", c.Serial, at.UTC().Format(time.RFC3339), ErrValidity)
 	}
 	s, k, err := checkKey(c.Usage, c.Key)
 	if err != nil {
@@ -432,6 +436,15 @@ func (l *List) Extends(old *List) error {
 // Revocations is what is known to be revoked, from any number of lists: for
 // each certificate the strictest entry.
 type Revocations map[Serial]Entry
+
+// Clone copies the revocations.
+func (r Revocations) Clone() Revocations {
+	out := make(Revocations, len(r))
+	for k, v := range r {
+		out[k] = v
+	}
+	return out
+}
 
 // Add merges a list in.
 func (r Revocations) Add(l *List) {
