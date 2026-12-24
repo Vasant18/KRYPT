@@ -104,6 +104,7 @@ type State struct {
 	Backups     map[BackupID]*BackupEntry
 	Order       []BackupID
 	Revocations cert.Revocations
+	Lists       []*cert.List // every list the root signed that was seen, from the chain or outside
 	Head        Head
 	HeadTime    int64
 	Hashes      []Hash // Hashes[i] is the hash of record i+1
@@ -278,6 +279,7 @@ func (s *State) Prepare(raw []byte) (*Prepared, error) {
 	p.commit = func(s *State) {
 		if list != nil {
 			s.Revocations.Add(list)
+			s.Lists = append(s.Lists, list)
 		}
 		if untrusted == "" && effects != nil {
 			effects(s)
@@ -350,6 +352,7 @@ func (s *State) prepareGenesis(rec *Record) (*Prepared, error) {
 		}
 		for _, l := range known {
 			s.Revocations.Add(l)
+			s.Lists = append(s.Lists, l)
 		}
 	}
 	return p, nil
