@@ -82,8 +82,7 @@ signature covers a domain-separated encoding: `"KRYPT record v1\0"` ‖ the
 canonical bytes. It therefore cannot be replayed as any other kind of
 signed object.
 
-Verification walks the chain from genesis, or from a checkpoint the client
-trusts:
+Verification walks the chain from genesis:
 
 - every link matches;
 - every signature verifies under a certificate that was valid, was meant for
@@ -156,8 +155,8 @@ A blind store with an HTTP API:
 | `HEAD /v1/vaults/{id}/objects/{sha256}` | a writer | Tells whether an object is present |
 | `GET /v1/vaults/{id}/objects/{sha256}` | a reader | Reads an object |
 | `POST /v1/vaults/{id}/records` | a writer | Appends a record. The server checks the signature and certificate against the vault's root, checks `seq = head + 1` and `prev = head hash`, checks every object a backup lists is present with the right hash, and checks the retention lock on `delete` records. |
-| `GET /v1/vaults/{id}/records?from=N` | a reader | Reads chain records |
-| `GET /v1/vaults/{id}/head` | a reader | The newest record's sequence number and hash |
+| `GET /v1/vaults/{id}/records?from=N` | a reader or a writer | Reads chain records |
+| `GET /v1/vaults/{id}/head` | a reader or a writer | The newest record's sequence number and hash |
 
 - The server holds no private keys and cannot decrypt. It refuses an
   unsigned, mis-signed, forked or out-of-order record. A stolen writer token
@@ -241,11 +240,58 @@ serve.
 | Part | Status |
 |---|---|
 | Suites, composite signatures, recipient keys, sealed key files | done |
-| Segmented encryption | planned |
-| Certificates and revocation | planned |
-| Records, chain and verification | planned |
-| Backup and restore against a directory store | planned |
-| Rotation: recipient rewrap, signer hand-over, compromise | planned |
-| Server: blind store, record checks, retention, PQ-only TLS | planned |
-| CLI | planned |
-| Hardening: golden vectors, tamper suite, fuzzers, crash tests, benchmarks | planned |
+| Segmented encryption | done |
+| Certificates and revocation | done |
+| Records, chain and verification | done |
+| Backup and restore against a directory store | done |
+| Rotation: recipient rewrap, signer hand-over, compromise | done |
+| Server: blind store, record checks, retention, PQ-only TLS | done |
+| CLI | done |
+| Hardening: golden vectors, tamper suite, fuzzers, crash tests, benchmarks | done |
+
+## What changed from the first design
+
+The design above is what was planned. These are the places where building it,
+and the reviews of it, changed it. The documents under `docs/` describe the
+code as built.
+
+- **Untrusted records, not a stopped chain.** A record signed by a revoked or
+  handed-over certificate, or that breaks a rule of the vault (a locked delete,
+  a wrap to a recipient outside the set), still links into the chain and
+  changes nothing. The first design said verification would stop there, which
+  would have let one bad record shut a vault. `krypt verify` lists such records
+  and exits 3 unless told to accept them. Only a record that cannot be
+  attributed to anyone, or whose signature or link is wrong, is a hard error.
+- **A policy record and a takeover signer record.** The record kinds gained
+  `policy` (the root's suite policy) and a `signer` record may carry the root's
+  revocation list, so a server learns of the revocation from the record that
+  needs it. A certificate the vault does not know is accepted in no other way.
+- **Replay from genesis.** There is no checkpoint to start from. A client
+  verifies the whole chain, and remembers the newest head it has seen.
+- **Writers read the chain, not the objects.** A writer token can read the
+  head and the records it appends to, because it cannot build a record without
+  them; only a reader token reads stored objects.
+- **A client knows which vault it expects.** A client is told the vault ID, or
+  binds a store's location to a vault the first time on purpose (`-first-use`).
+  The remembered head is looked up under an identity the store cannot choose.
+- **Remembered revocations are per root,** kept as one entry per certificate
+  (the strictest seen), and a client refuses rather than forgets when its state
+  file is full.
+- **One object, one backup.** A record that lists an object another backup
+  already lists is untrusted, and a delete frees only objects no live backup
+  lists. Without this, deleting an unlocked backup could free a locked one's data.
+- **A vault is provisioned with its root.** The server is given each vault's
+  root key by the operator and accepts only a genesis rooted in it; no request
+  creates a vault.
+- **Pacing and shares.** Every transfer is held to a minimum rate, and
+  concurrency is shared per vault as well as globally, instead of one global
+  semaphore.
+- **The server checks times on its own clock,** both for a record's date and
+  for retention locks.
+- **The TLS connection pins the server's self-signed certificate** and checks
+  the version and key exchange again after the handshake. The certificate's
+  signature is ECDSA, which the standard library's TLS cannot yet replace.
+- **Commands.** `publish list|policy` puts the root's list or policy into a
+  vault; `revoke` makes a list offline; `rotate signer -takeover` installs a new
+  signer when the old one is revoked; `-vault` and `-first-use` say which vault
+  to expect.
