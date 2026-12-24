@@ -53,6 +53,13 @@ the chain has to stay one chain, but it is **untrusted**: nothing in it takes
 effect. `krypt verify` lists such records and exits non-zero unless told to
 accept them.
 
+A client remembers every revocation it has seen, one entry per certificate with
+the strictest of what it has been shown (the earliest `from`, the stronger
+reason), in its state file. Nothing is forgotten to make room: past about a
+million revoked certificates the client refuses to go on, and says so, because
+a revocation it dropped is one a rolled-back or substituted vault could hide.
+A new revocation that cannot be remembered is refused before it is appended.
+
 Revocations reach back. A list carried by record 50 can say a signer is
 revoked from record 40, and records 40 to 49 become untrusted. This is the
 point: it is how a stolen signing key is shut out of the history it wrote.

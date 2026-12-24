@@ -337,9 +337,9 @@ func TestRevocationsAreRemembered(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, _ := OpenMemory(v.Mem)
-	ls, err := m.Lists()
-	if err != nil || len(ls) != 1 || ls[0].Number != 1 {
-		t.Fatalf("remembered lists: %v %v", ls, err)
+	got := m.Revocations()
+	if e, ok := got[v.RecipCerts[1].Serial]; !ok || e.From != 2 || e.Reason != cert.Retired {
+		t.Fatalf("remembered revocations: %v", got)
 	}
 	_ = store.ErrConflict
 }

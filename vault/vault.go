@@ -109,11 +109,8 @@ func (v *Vault) openUntil(ctx context.Context, until uint64) (*chain.State, erro
 	if o.Remembered, err = v.Memory.Head(first.Vault); err != nil {
 		return nil, err
 	}
-	remembered, err := v.Memory.Lists()
-	if err != nil {
-		return nil, err
-	}
-	o.Revocations = append(append([]*cert.List(nil), v.Revocations...), remembered...)
+	o.Revocations = v.Revocations
+	o.Known = v.Memory.Revocations()
 	st, err := chain.Verify(recs, o)
 	if err != nil {
 		return st, err
@@ -225,6 +222,12 @@ func (v *Vault) appendRecord(ctx context.Context, st *chain.State, signerCert *c
 		if p.Untrusted != "" {
 			return st, fmt.Errorf("%w: %s", ErrUntrusted, p.Untrusted)
 		}
+		// A list that could not be remembered is refused before it is appended,
+		// not after: a record this client then could not account for would be
+		// in the vault already.
+		if err := v.Memory.Fits(carriedLists(kind, body)); err != nil {
+			return st, err
+		}
 		err = v.Store.Append(ctx, rec.Bytes())
 		if err == nil {
 			p.Commit(st)
@@ -243,6 +246,21 @@ func (v *Vault) appendRecord(ctx context.Context, st *chain.State, signerCert *c
 		}
 	}
 	return st, errors.New("vault: another writer kept getting in first")
+}
+
+// carriedLists are the revocation lists a record body carries.
+func carriedLists(kind chain.Kind, body []byte) []*cert.List {
+	switch kind {
+	case chain.Revocation:
+		if l, err := chain.DecodeList(body); err == nil {
+			return []*cert.List{l}
+		}
+	case chain.Signer:
+		if _, l, err := chain.DecodeSigner(body); err == nil && l != nil {
+			return []*cert.List{l}
+		}
+	}
+	return nil
 }
 
 // checkSigner confirms a key and certificate are the vault's current signer.

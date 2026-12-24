@@ -449,12 +449,18 @@ func (r Revocations) Clone() Revocations {
 // Add merges a list in.
 func (r Revocations) Add(l *List) {
 	for _, e := range l.Entries {
-		if old, ok := r[e.Serial]; ok {
-			e.From = min(e.From, old.From)
-			e.Reason = max(e.Reason, old.Reason)
-		}
-		r[e.Serial] = e
+		r.AddEntry(e)
 	}
+}
+
+// AddEntry merges one entry in, keeping the strictest of it and any entry
+// already there.
+func (r Revocations) AddEntry(e Entry) {
+	if old, ok := r[e.Serial]; ok {
+		e.From = min(e.From, old.From)
+		e.Reason = max(e.Reason, old.Reason)
+	}
+	r[e.Serial] = e
 }
 
 // Covers says whether the certificate may not sign (or be used in) the record

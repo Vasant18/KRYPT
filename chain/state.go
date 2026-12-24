@@ -40,6 +40,10 @@ type Options struct {
 	Policy suite.Policy
 	// Revocations are lists known from outside the chain.
 	Revocations []*cert.List
+	// Known are revocations a client verified earlier and kept: entries that
+	// need no signature check now, because the client's own record is what
+	// is trusted.
+	Known cert.Revocations
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
 	// Remembered is the newest head verified before: the chain must still
@@ -376,6 +380,9 @@ func (s *State) prepareGenesis(rec *Record) (*Prepared, error) {
 		for _, l := range known {
 			s.Revocations.Add(l)
 			s.Lists = append(s.Lists, l)
+		}
+		for _, e := range s.opts.Known {
+			s.Revocations.AddEntry(e)
 		}
 	}
 	return p, nil
