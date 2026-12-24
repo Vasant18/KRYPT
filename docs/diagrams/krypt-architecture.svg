@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="800" viewBox="0 0 1620 800">
+<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<rect width="1620" height="800" fill="#ffd23f"/>
+<rect x="40" y="130" width="400" height="640" rx="0" fill="#fffbea" fill-opacity="0.62" stroke="#111111" stroke-width="3"/>
+<rect x="540" y="130" width="560" height="640" rx="0" fill="#fffbea" fill-opacity="0.62" stroke="#111111" stroke-width="3"/>
+<rect x="1200" y="130" width="380" height="640" rx="0" fill="#fffbea" fill-opacity="0.62" stroke="#111111" stroke-width="3"/>
+<rect x="67" y="197" width="360" height="121" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="60" y="190" width="360" height="121" rx="0" fill="#ffa94d" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="67" y="367" width="360" height="121" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="60" y="360" width="360" height="121" rx="0" fill="#ffa94d" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="67" y="537" width="360" height="142" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="60" y="530" width="360" height="142" rx="0" fill="#ffa94d" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="567" y="197" width="140" height="60" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="560" y="190" width="140" height="60" rx="0" fill="#6fd3ff" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="747" y="197" width="140" height="60" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="740" y="190" width="140" height="60" rx="0" fill="#6fd3ff" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="927" y="197" width="140" height="60" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="920" y="190" width="140" height="60" rx="0" fill="#6fd3ff" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="567" y="327" width="520" height="142" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="560" y="320" width="520" height="142" rx="0" fill="#6fd3ff" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="567" y="507" width="520" height="100" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="560" y="500" width="520" height="100" rx="0" fill="#6fd3ff" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="567" y="647" width="520" height="121" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="560" y="640" width="520" height="121" rx="0" fill="#c3a6ff" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="1227" y="197" width="340" height="100" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="1220" y="190" width="340" height="100" rx="0" fill="#a8f06b" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="1227" y="337" width="340" height="121" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="1220" y="330" width="340" height="121" rx="0" fill="#a8f06b" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<rect x="1227" y="507" width="340" height="142" rx="0" fill="#111111" fill-opacity="1.00" stroke="none" stroke-width="0"/>
+<rect x="1220" y="500" width="340" height="142" rx="0" fill="#a8f06b" fill-opacity="1.00" stroke="#111111" stroke-width="3"/>
+<text x="40" y="62.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="28" fill="#111111" font-weight="bold">KRYPT</text>
+<text x="40" y="93.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#111111">Backups that survive a quantum computer: hybrid keys, a signed chain, a server that cannot read anything</text>
+<text x="56" y="154.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111" font-weight="bold">YOUR KEYS</text>
+<text x="556" y="154.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111" font-weight="bold">THE VAULT: WHAT IS STORED</text>
+<text x="1216" y="154.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111" font-weight="bold">kryptd: A BLIND STORE</text>
+<text x="76" y="222.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">root key</text>
+<text x="76" y="250.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">ML-DSA-87 + Ed25519 (hybrid)</text>
+<text x="76" y="271.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Offline. Certifies every other key,</text>
+<text x="76" y="292.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">signs revocations and policy.</text>
+<text x="76" y="392.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">signer key</text>
+<text x="76" y="420.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">ML-DSA-65 + Ed25519 (hybrid)</text>
+<text x="76" y="441.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Signs every record in the chain.</text>
+<text x="76" y="462.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Replaceable; revocable by the root.</text>
+<text x="76" y="562.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">recipient keys</text>
+<text x="76" y="590.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">ML-KEM-768 + X25519 (hybrid)</text>
+<text x="76" y="611.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Open backups; one key for ops,</text>
+<text x="76" y="632.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">one kept offline as escrow.</text>
+<text x="76" y="653.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Rotated by rewrapping.</text>
+<text x="576" y="222.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">genesis</text>
+<text x="756" y="222.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">backup</text>
+<text x="936" y="222.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">rewrap</text>
+<text x="560" y="276.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Each record holds the hash of the one before it</text>
+<text x="560" y="293.5" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">and the signer's two signatures.</text>
+<text x="576" y="352.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">a backup</text>
+<text x="576" y="380.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Every file is sealed with a key from one data key</text>
+<text x="576" y="401.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">(AES-256-GCM, 64 KiB segments, tied to position).</text>
+<text x="576" y="422.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Objects are named by the SHA-256 of ciphertext.</text>
+<text x="576" y="443.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">The data key is wrapped to every recipient.</text>
+<text x="576" y="532.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">its record</text>
+<text x="576" y="560.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">The file tree is sealed under the data key. The</text>
+<text x="576" y="581.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">signed record lists only object hashes and sizes.</text>
+<text x="576" y="672.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">the client</text>
+<text x="576" y="700.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Checks both signatures and every link, and</text>
+<text x="576" y="721.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">remembers the newest head it has seen: a server</text>
+<text x="576" y="742.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">rolled back or forked is refused.</text>
+<text x="1236" y="222.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">ciphertext only</text>
+<text x="1236" y="250.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Objects and the chain.</text>
+<text x="1236" y="271.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">No keys, no plaintext, no paths.</text>
+<text x="1236" y="362.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">appends with checks</text>
+<text x="1236" y="390.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">Signed, follows the head, lists only</text>
+<text x="1236" y="411.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">objects it holds, breaks no lock.</text>
+<text x="1236" y="432.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">The operator sets each vault's root.</text>
+<text x="1236" y="532.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#111111" font-weight="600">the connection</text>
+<text x="1236" y="560.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">TLS 1.3, hybrid key exchange only</text>
+<text x="1236" y="581.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">(X25519MLKEM768). The client pins</text>
+<text x="1236" y="602.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">the certificate, checks the group.</text>
+<text x="1236" y="623.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#111111">The certificate itself is classical.</text>
+<path d="M240.0,311.0 L240.0,360.0" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" marker-end="url(#h)"/>
+<text x="252" y="340.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#111111">certifies</text>
+<path d="M700.0,220.0 L740.0,220.0" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" marker-end="url(#h)"/>
+<path d="M880.0,220.0 L920.0,220.0" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" marker-end="url(#h)"/>
+<path d="M420.0,420.0 L480.0,420.0 L480.0,220.0 L560.0,220.0" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" marker-end="url(#h)"/>
+<path d="M420.0,601.0 L500.0,601.0 L500.0,391.0 L560.0,391.0" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" marker-end="url(#h)"/>
+<path d="M1080.0,391.0 L1220.0,391.0" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" marker-end="url(#h)"/>
+<text x="1112" y="379.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#111111">upload</text>
+<path d="M1220.0,570.0 L1150.0,570.0 L1150.0,700.0 L1080.0,700.0" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round" marker-end="url(#h)"/>
+</svg>
