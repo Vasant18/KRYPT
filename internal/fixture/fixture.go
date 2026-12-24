@@ -175,3 +175,15 @@ func (e *Env) Revoke(number uint64, entries ...cert.Entry) *cert.List {
 	}
 	return l
 }
+
+// Backup2 builds the next record after the genesis without recording it in
+// the fixture's list: for tests that need rival records.
+func (e *Env) Backup2(t testing.TB, name string) []byte {
+	t.Helper()
+	m := e.Manifest(name, 0, e.RecipCerts, 2)
+	rec, err := chain.New(e.Vault, e.Head.Seq+1, e.Head.Hash, e.Now.Unix(), chain.Backup, m.Encode(), e.SignerCert, e.Signer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rec.Bytes()
+}
