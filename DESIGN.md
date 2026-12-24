@@ -240,7 +240,7 @@ serve.
 
 | Part | Status |
 |---|---|
-| Suites, composite signatures, recipient keys, sealed key files | planned |
+| Suites, composite signatures, recipient keys, sealed key files | done |
 | Segmented encryption | planned |
 | Certificates and revocation | planned |
 | Records, chain and verification | planned |
