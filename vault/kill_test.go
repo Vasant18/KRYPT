@@ -100,7 +100,7 @@ func child(backup bool) {
 	obj, _ := strconv.ParseInt(os.Getenv("K_OBJECT"), 10, 64)
 	at, _ := strconv.ParseInt(os.Getenv("K_AT"), 10, 64)
 	clock, _ := strconv.ParseInt(os.Getenv("K_NOW"), 10, 64)
-	v := &Vault{Store: &blocker{Store: ds, marker: os.Getenv("K_MARKER"), object: obj, at: at}, Root: root,
+	v := &Vault{Store: &blocker{Store: ds, marker: os.Getenv("K_MARKER"), object: obj, at: at}, Root: root, FirstUse: true,
 		Now: func() time.Time { return time.Unix(clock, 0) }}
 	if backup {
 		_, err = v.Backup(context.Background(), os.Getenv("K_SRC"), BackupOptions{Signer: signKey, SignerCert: signCert})

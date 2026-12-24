@@ -350,9 +350,9 @@ func newVaultLike(t *testing.T, v *tv) *tv {
 	w2.Store, _ = openDir(t, filepath.Join(w2.Dir, "vault"))
 	w2.Mem = filepath.Join(w2.Dir, "state.json")
 	m, _ := OpenMemory(w2.Mem)
-	w2.V = &Vault{Store: w2.Store, Root: v.Env.Root.Public(), Memory: m, Now: func() time.Time { return v.Env.Now }}
 	var id chain.VaultID
 	rand.Read(id[:])
+	w2.V = &Vault{Store: w2.Store, Root: v.Env.Root.Public(), ID: id, Location: "second-store", Memory: m, Now: func() time.Time { return v.Env.Now }}
 	if _, err := w2.V.Init(ctx, InitOptions{Name: "second", Policy: v.Policy, Signer: v.Env.Signer, SignerCert: v.SignerCert, Recipients: v.RecipCerts, Vault: id}); err != nil {
 		t.Fatal(err)
 	}

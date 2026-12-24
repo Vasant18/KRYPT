@@ -27,6 +27,11 @@ var (
 	ErrNotSigner = errors.New("vault: this is not the vault's current signing certificate")
 	// ErrUntrusted means a record would not be trusted if it were appended.
 	ErrUntrusted = errors.New("vault: the record would not be trusted")
+	// ErrWrongVault means the store holds a different vault than the one
+	// expected.
+	ErrWrongVault = errors.New("vault: the store holds a different vault than the one expected")
+	// ErrUnknownVault means nothing says which vault this store should hold.
+	ErrUnknownVault = errors.New("vault: this store has not been used before: give the vault's ID, or allow first use")
 )
 
 // maxAttempts is how many times a record is rebuilt after another writer got
@@ -43,7 +48,18 @@ type Vault struct {
 	Policy suite.Policy
 	// Revocations are lists known from outside the vault.
 	Revocations []*cert.List
-	// Memory remembers heads and lists between runs; nil for none.
+	// ID is the vault this client expects the store to hold. A store that
+	// holds another vault is refused. The zero value means it is not known yet.
+	ID chain.VaultID
+	// Location says where the store is: an address or a path. With a Memory it
+	// is bound to the vault the first time, and a store at that location that
+	// later holds another vault is refused.
+	Location string
+	// FirstUse lets a run bind a location to whichever vault it finds there,
+	// when neither ID nor an earlier binding says which it should be. It is
+	// the operator's explicit decision to trust the store's word once.
+	FirstUse bool
+	// Memory remembers heads, lists and bindings between runs; nil for none.
 	Memory *Memory
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
@@ -86,6 +102,9 @@ func (v *Vault) openUntil(ctx context.Context, until uint64) (*chain.State, erro
 	if err != nil {
 		return nil, err
 	}
+	if err := v.checkWhich(first.Vault); err != nil {
+		return nil, err
+	}
 	o := chain.Options{Root: v.Root, Policy: v.Policy, Revocations: v.Revocations, Now: v.Now, Until: until}
 	if o.Remembered, err = v.Memory.Head(first.Vault); err != nil {
 		return nil, err
@@ -99,12 +118,43 @@ func (v *Vault) openUntil(ctx context.Context, until uint64) (*chain.State, erro
 	if err != nil {
 		return st, err
 	}
+	if err := v.Memory.Bind(v.Location, st.Vault); err != nil {
+		return st, err
+	}
 	if until == 0 {
 		if err := v.Memory.Update(st.Vault, st.Head, st.Lists); err != nil {
 			return st, fmt.Errorf("vault: remembering the head: %w", err)
 		}
 	}
 	return st, nil
+}
+
+// checkWhich refuses a store whose vault is not the one this client expects:
+// by the ID it was given, or by the vault its location was bound to. The
+// remembered head is looked up under this identity, so it must not be one the
+// store can choose freely.
+func (v *Vault) checkWhich(got chain.VaultID) error {
+	known := false
+	if v.ID != (chain.VaultID{}) {
+		known = true
+		if got != v.ID {
+			return fmt.Errorf("%w: expected %s, found %s", ErrWrongVault, v.ID, got)
+		}
+	}
+	bound, ok, err := v.Memory.Binding(v.Location)
+	if err != nil {
+		return err
+	}
+	if ok {
+		known = true
+		if got != bound {
+			return fmt.Errorf("%w: %q was bound to %s, now holds %s", ErrWrongVault, v.Location, bound, got)
+		}
+	}
+	if !known && !v.FirstUse {
+		return ErrUnknownVault
+	}
+	return nil
 }
 
 // InitOptions describe a new vault.
@@ -145,6 +195,9 @@ func (v *Vault) Init(ctx context.Context, o InitOptions) (chain.VaultID, error) 
 		return id, err
 	}
 	if err := v.Store.Append(ctx, rec.Bytes()); err != nil {
+		return id, err
+	}
+	if err := v.Memory.Bind(v.Location, id); err != nil {
 		return id, err
 	}
 	return id, v.Memory.Update(id, chain.Head{Seq: 1, Hash: rec.Hash()}, nil)

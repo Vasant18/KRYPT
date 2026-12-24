@@ -29,6 +29,9 @@ type Memory struct {
 type memoryFile struct {
 	Vaults map[string]rememberedHead `json:"vaults"`
 	Lists  []string                  `json:"revocation_lists"` // hex of each list's encoding
+	// Locations binds where a store is (an address or a path) to the vault it
+	// holds, so a store cannot later pass off another vault as that one.
+	Locations map[string]string `json:"locations,omitempty"`
 }
 
 type rememberedHead struct {
@@ -38,7 +41,7 @@ type rememberedHead struct {
 
 // OpenMemory reads the memory file at path; a missing file is an empty memory.
 func OpenMemory(path string) (*Memory, error) {
-	m := &Memory{path: path, data: memoryFile{Vaults: map[string]rememberedHead{}}}
+	m := &Memory{path: path, data: memoryFile{Vaults: map[string]rememberedHead{}, Locations: map[string]string{}}}
 	b, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return m, nil
@@ -54,7 +57,47 @@ func OpenMemory(path string) (*Memory, error) {
 	if m.data.Vaults == nil {
 		m.data.Vaults = map[string]rememberedHead{}
 	}
+	if m.data.Locations == nil {
+		m.data.Locations = map[string]string{}
+	}
 	return m, nil
+}
+
+// Binding is the vault a location was bound to, if it was.
+func (m *Memory) Binding(location string) (chain.VaultID, bool, error) {
+	var id chain.VaultID
+	if m == nil || location == "" {
+		return id, false, nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	h, ok := m.data.Locations[location]
+	if !ok {
+		return id, false, nil
+	}
+	id, err := chain.ParseVaultID(h)
+	if err != nil {
+		return id, false, fmt.Errorf("vault: %s: the binding for %q is not valid", m.path, location)
+	}
+	return id, true, nil
+}
+
+// Bind records that a location holds a vault. A location already bound to
+// another vault is an error: a binding is changed by the operator, by hand.
+func (m *Memory) Bind(location string, id chain.VaultID) error {
+	if m == nil || location == "" || m.path == "" {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if old, ok := m.data.Locations[location]; ok {
+		if old == id.String() {
+			return nil
+		}
+		return fmt.Errorf("vault: %q is bound to vault %s, not %s", location, old, id)
+	}
+	m.data.Locations[location] = id.String()
+	return m.save()
 }
 
 // Head is the newest head remembered for a vault.
@@ -127,6 +170,11 @@ func (m *Memory) Update(v chain.VaultID, head chain.Head, lists []*cert.List) er
 	if !changed {
 		return nil
 	}
+	return m.save()
+}
+
+// save writes the memory file: whole, then moved into place. The lock is held.
+func (m *Memory) save() error {
 	b, err := json.MarshalIndent(m.data, "", "  ")
 	if err != nil {
 		return err

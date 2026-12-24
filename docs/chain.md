@@ -62,17 +62,32 @@ to each recipient, the revocations, the policy and the head.
 `Commit` applies it. A server prepares, checks what only a server can
 (its clock, the objects it holds), stores the record, then commits.
 
-## Remembering the head
+## Which vault, and remembering the head
 
-A client keeps the newest head it has verified for each vault, and every
-revocation list it has seen (`state.json`, mode 0600). On the next run the chain
-must still contain that head. A shorter chain is a **rollback**, and a
-different record at a remembered number is a **fork**; either is refused with
-a message that says which.
+A client keeps the newest head it has verified for each vault, and the
+revocation entries it has seen (`state.json`, mode 0600). On the next run the
+chain must still contain that head. A shorter chain is a **rollback**, and a
+different record at a remembered number is a **fork**; either is refused with a
+message that says which.
 
-A client with no memory of a vault cannot tell a rollback from the truth. The
-first run trusts the server once, as far as freshness goes. The root and the
-signatures need no such trust.
+The head is looked up under the vault ID, so the ID must not be something the
+store gets to choose. A store that served a different vault, with a clean
+history of its own, would otherwise be a vault the client had never seen, with
+no head to hold it to. So a client always knows which vault it expects:
+
+- it is told the vault ID (`-vault ID`), and refuses a store that holds another;
+- or it remembers a **binding** from the store's location (its address or path)
+  to a vault, made the first time, and refuses a store at that location that
+  later holds another vault.
+
+The first connection to a store nobody has named is the one moment a client
+takes the store's word for which vault it is. That has to be a decision, not a
+default: without a vault ID, a first connection fails unless the operator
+passes `-first-use`. After that the binding stands, and only editing the state
+file by hand changes it.
+
+The root and the signatures need no such trust. What a client cannot know on
+its first run, whatever it is told, is whether the chain it sees is the newest.
 
 ## Times
 

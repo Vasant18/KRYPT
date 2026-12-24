@@ -46,7 +46,7 @@ func newVault(t testing.TB) *tv {
 		t.Fatal(err)
 	}
 	v := &tv{Env: e, Store: st, Dir: dir, Mem: mem}
-	v.V = &Vault{Store: st, Root: e.Root.Public(), Memory: m, Now: func() time.Time { return v.Now }}
+	v.V = &Vault{Store: st, Root: e.Root.Public(), ID: e.Vault, Location: "test-store", Memory: m, Now: func() time.Time { return v.Now }}
 	if _, err := v.V.Init(ctx, InitOptions{Name: "alice's vault", Policy: e.Policy, Signer: e.Signer, SignerCert: e.SignerCert, Recipients: e.RecipCerts, Vault: e.Vault}); err != nil {
 		t.Fatal(err)
 	}
@@ -233,4 +233,11 @@ func openDir(t testing.TB, dir string) (*dirstore.Store, error) {
 		t.Fatal(err)
 	}
 	return s, nil
+}
+
+func writeFile(t testing.TB, path, content string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
 }

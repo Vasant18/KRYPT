@@ -275,7 +275,7 @@ func TestAReadingClientRemembersToo(t *testing.T) {
 	v.backup(t, src, 0)
 
 	m, _ := OpenMemory(filepath.Join(v.Dir, "reader-state.json"))
-	reader := &Vault{Store: v.Store, Root: v.Env.Root.Public(), Memory: m, Now: v.V.Now}
+	reader := &Vault{Store: v.Store, Root: v.Env.Root.Public(), ID: v.Env.Vault, Location: "reader-store", Memory: m, Now: v.V.Now}
 	if _, err := reader.Open(ctx); err != nil {
 		t.Fatal(err)
 	}
