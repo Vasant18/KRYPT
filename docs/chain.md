@@ -31,11 +31,25 @@ A record is untrusted when:
   certificate had expired;
 - a backup is wrapped to a recipient outside the current set, to a revoked
   one, or to the same one twice, or uses a cipher the policy does not accept;
+- a backup lists an object that an earlier backup, live or deleted, already
+  lists;
 - a delete names a backup still under its retention lock;
 - a rewrap names a backup that is gone or already wrapped to that recipient;
 - a recipients or signer record names a certificate that is not valid;
 - a policy record is not the next number, or not signed by the root;
 - a revocation record's list is not signed by the root.
+
+## One object, one backup
+
+Objects are named by the hash of their ciphertext, and a client makes fresh
+ones for every backup, so no two honest backups list the same object. A record
+that does is untrusted. Without this rule a signer could list a locked
+backup's objects in a backup of its own, delete that one (it has no lock), and
+have the server free the locked data.
+
+A deleted backup's hashes stay spoken for, so they cannot be listed again.
+Whatever frees objects after a delete, the client or the server, also frees only
+those that no live backup lists.
 
 ## Walking the chain
 

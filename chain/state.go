@@ -111,14 +111,15 @@ type State struct {
 	Records     []Summary
 	Untrusted   []Untrusted
 
-	opts  Options
-	early []*cert.List
+	opts    Options
+	early   []*cert.List
+	objects map[[32]byte]BackupID // every object any trusted backup ever listed
 }
 
 // NewState starts an empty state.
 func NewState(o Options) *State {
 	return &State{opts: o, Certs: map[cert.Serial]*cert.Certificate{}, Signers: map[cert.Serial]*cert.Certificate{},
-		Backups: map[BackupID]*BackupEntry{}, Revocations: cert.Revocations{}}
+		Backups: map[BackupID]*BackupEntry{}, Revocations: cert.Revocations{}, objects: map[[32]byte]BackupID{}}
 }
 
 // Effective is what the vault accepts at the head: this verifier's policy
@@ -138,6 +139,28 @@ type ctx struct {
 	// listBad is set when the record carries a revocation list the root did
 	// not sign.
 	listBad bool
+}
+
+// Unreferenced returns those of the objects that no live backup lists: the
+// ones that may be freed after a delete. A backup's own deletion is applied
+// before this is asked.
+func (s *State) Unreferenced(objects []Object) []Object {
+	live := map[[32]byte]bool{}
+	for _, b := range s.Backups {
+		if b.Deleted {
+			continue
+		}
+		for _, o := range b.Manifest.Objects {
+			live[o.Hash] = true
+		}
+	}
+	var out []Object
+	for _, o := range objects {
+		if !live[o.Hash] {
+			out = append(out, o)
+		}
+	}
+	return out
 }
 
 // Prepared is a record that passed its checks, not yet part of the state.
@@ -426,8 +449,17 @@ func (s *State) prepareBody(rec *Record, cx *ctx, takeover *cert.Certificate) (f
 				return bad("an object is listed twice")
 			}
 			hashes[o.Hash] = true
+			// Objects are named by their ciphertext and a client makes fresh
+			// ones for every backup: an overlap is an attempt to have one
+			// backup's deletion destroy another's data.
+			if owner, taken := s.objects[o.Hash]; taken {
+				return bad("the object %x is already listed by backup %s", o.Hash[:6], owner)
+			}
 		}
 		return func(s *State) {
+			for _, o := range m.Objects {
+				s.objects[o.Hash] = m.ID
+			}
 			b := &BackupEntry{Manifest: m, Seq: rec.Seq, Time: rec.Time, Wraps: map[cert.Serial][]byte{}}
 			for _, w := range m.Wraps {
 				b.Wraps[w.Recipient] = w.Wrapped

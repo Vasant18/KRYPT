@@ -196,12 +196,19 @@ func (v *Vault) Delete(ctx context.Context, ids []chain.BackupID, by Signer) (fr
 		return 0, err
 	}
 	if f, ok := v.Store.(store.Freer); ok {
-		for _, o := range objs {
-			if err := f.Free(ctx, store.Hash(o.Hash)); err != nil {
-				return freed, err
-			}
-			freed++
+		return freeObjects(ctx, f, st, objs)
+	}
+	return 0, nil
+}
+
+// freeObjects frees what no live backup still lists, so a locked backup's data
+// is never freed by another's deletion. It returns how many it freed.
+func freeObjects(ctx context.Context, f store.Freer, st *chain.State, objs []chain.Object) (freed int, err error) {
+	for _, o := range st.Unreferenced(objs) {
+		if err := f.Free(ctx, store.Hash(o.Hash)); err != nil {
+			return freed, err
 		}
+		freed++
 	}
 	return freed, nil
 }
