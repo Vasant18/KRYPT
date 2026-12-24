@@ -1,0 +1,5 @@
+# A test table that pairs a file name ("ops.key.pub") with the text the command
+# is expected to print ("MLKEM768-X25519"). It looks like a key to the scanner;
+# it holds nothing secret.
+7c0172d751725d527664096c38e5f7091d8b85ca:cmd/krypt/main_test.go:generic-api-key:184
+dfe533454229ade15abfb1bd6c9d0cd126459d5c:cmd/krypt/main_test.go:generic-api-key:184
