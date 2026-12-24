@@ -180,12 +180,12 @@ func TestOnlyTheOwnerReadsAKey(t *testing.T) {
 func TestInspect(t *testing.T) {
 	c := newCLI(t)
 	c.setup()
-	for file, want := range map[string]string{
-		"root.key.pub": "ML-DSA-87+Ed25519", "ops.key.pub": "MLKEM768-X25519", "signer.crt": "alice signer",
-		"policy.krypt": "accepts", "root.key": "sealed private key",
+	for _, tc := range []struct{ file, want string }{
+		{"root.key.pub", "ML-DSA-87+Ed25519"}, {"ops.key.pub", "MLKEM768-X25519"}, {"signer.crt", "alice signer"},
+		{"policy.krypt", "accepts"}, {"root.key", "sealed private key"},
 	} {
-		if out := c.mustRun("inspect", c.p(file)); !strings.Contains(out, want) {
-			t.Errorf("%s: %s", file, out)
+		if out := c.mustRun("inspect", c.p(tc.file)); !strings.Contains(out, tc.want) {
+			t.Errorf("%s: %s", tc.file, out)
 		}
 	}
 }
