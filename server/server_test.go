@@ -56,7 +56,7 @@ func newRig(t *testing.T) *rig {
 	e := fixture.New(t)
 	r := &rig{t: t, env: e, clk: &clock{t: fixture.Start}, dir: t.TempDir(),
 		tok: server.Tokens{Reader: "reader-token-0123456789", Writer: "writer-token-0123456789"}}
-	r.cfg = server.Config{Dir: filepath.Join(r.dir, "data"), Vaults: map[chain.VaultID]server.Tokens{e.Vault: r.tok}, Now: r.clk.Now}
+	r.cfg = server.Config{Dir: filepath.Join(r.dir, "data"), Vaults: map[chain.VaultID]server.VaultConfig{e.Vault: {Tokens: r.tok, Root: e.Root.Public()}}, Now: r.clk.Now}
 	srv, err := server.New(r.cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -282,24 +282,70 @@ func TestRolesAndTokens(t *testing.T) {
 func TestConfigRefusals(t *testing.T) {
 	e := fixture.New(t)
 	f2 := fixture.New(t)
-	mk := func(v map[chain.VaultID]server.Tokens) error {
+	mk := func(v map[chain.VaultID]server.VaultConfig) error {
 		_, err := server.New(server.Config{Dir: t.TempDir(), Vaults: v})
 		return err
 	}
-	if err := mk(map[chain.VaultID]server.Tokens{e.Vault: {Reader: "short", Writer: "writer-token-0123456789"}}); err == nil {
+	good := func(e *fixture.Env, r, w string) server.VaultConfig {
+		return server.VaultConfig{Tokens: server.Tokens{Reader: r, Writer: w}, Root: e.Root.Public()}
+	}
+	if err := mk(map[chain.VaultID]server.VaultConfig{e.Vault: good(e, "short", "writer-token-0123456789")}); err == nil {
 		t.Error("a short token is accepted")
 	}
-	if err := mk(map[chain.VaultID]server.Tokens{e.Vault: {Reader: "same-token-0123456789", Writer: "same-token-0123456789"}}); err == nil {
+	if err := mk(map[chain.VaultID]server.VaultConfig{e.Vault: good(e, "same-token-0123456789", "same-token-0123456789")}); err == nil {
 		t.Error("one token for both roles is accepted")
 	}
-	if err := mk(map[chain.VaultID]server.Tokens{
-		e.Vault:  {Reader: "reader-one-0123456789", Writer: "writer-one-0123456789"},
-		f2.Vault: {Reader: "reader-one-0123456789", Writer: "writer-two-0123456789"},
+	if err := mk(map[chain.VaultID]server.VaultConfig{
+		e.Vault:  good(e, "reader-one-0123456789", "writer-one-0123456789"),
+		f2.Vault: good(f2, "reader-one-0123456789", "writer-two-0123456789"),
 	}); err == nil {
 		t.Error("a token shared by two vaults is accepted")
 	}
-	if err := mk(map[chain.VaultID]server.Tokens{e.Vault: {Reader: "reader-one-0123456789", Writer: "writer-one-0123456789"}}); err != nil {
+	if err := mk(map[chain.VaultID]server.VaultConfig{e.Vault: {Tokens: server.Tokens{Reader: "reader-one-0123456789", Writer: "writer-one-0123456789"}}}); err == nil {
+		t.Error("a vault with no root is accepted")
+	}
+	if err := mk(map[chain.VaultID]server.VaultConfig{e.Vault: good(e, "reader-one-0123456789", "writer-one-0123456789")}); err != nil {
 		t.Errorf("a good config: %v", err)
+	}
+}
+
+// A vault belongs to the root the operator gave it: a genesis under another
+// root, from a holder of the writer token, does not take the vault over.
+func TestAGenesisUnderAnotherRootIsRefused(t *testing.T) {
+	r := newRig(t)
+	squatter := fixture.New(t)
+	sv := &vault.Vault{Store: r.client(r.tok.Writer), Root: squatter.Root.Public(), ID: r.env.Vault, Now: r.clk.Now}
+	_, err := sv.Init(ctx, vault.InitOptions{Name: "mine now", Policy: squatter.Policy, Signer: squatter.Signer, SignerCert: squatter.SignerCert,
+		Recipients: squatter.RecipCerts, Vault: r.env.Vault})
+	if !errors.Is(err, store.ErrRefused) || !strings.Contains(err.Error(), "root") {
+		t.Fatalf("got %v", err)
+	}
+	if seq, _, _ := r.client(r.tok.Reader).Head(ctx); seq != 0 {
+		t.Fatalf("the squatter's genesis is the vault's: head %d", seq)
+	}
+	// The operator's root is accepted.
+	r.init()
+	if seq, _, _ := r.client(r.tok.Reader).Head(ctx); seq != 1 {
+		t.Fatalf("the right genesis: head %d", seq)
+	}
+	// And once it is there, nothing replaces it.
+	_, err = sv.Init(ctx, vault.InitOptions{Name: "again", Policy: squatter.Policy, Signer: squatter.Signer, SignerCert: squatter.SignerCert,
+		Recipients: squatter.RecipCerts, Vault: r.env.Vault})
+	if err == nil {
+		t.Fatal("a second genesis is accepted")
+	}
+}
+
+// The root a vault was provisioned with is the root of its stored chain: a
+// server restarted with another root will not serve it.
+func TestAnExistingVaultsRootCannotBeReplaced(t *testing.T) {
+	r := newRig(t)
+	r.init()
+	other := fixture.New(t)
+	cfg := r.cfg
+	cfg.Vaults = map[chain.VaultID]server.VaultConfig{r.env.Vault: {Tokens: r.tok, Root: other.Root.Public()}}
+	if _, err := server.New(cfg); err == nil {
+		t.Fatal("a server starts a vault under a root its chain does not have")
 	}
 }
 

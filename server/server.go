@@ -9,6 +9,7 @@ package server
 import (
 	"context"
 	"crypto/subtle"
+	"crypto/tls"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -21,20 +22,22 @@ import (
 	"time"
 
 	"github.com/Vasant18/krypt/chain"
+	"github.com/Vasant18/krypt/sign"
 	"github.com/Vasant18/krypt/store"
 	"github.com/Vasant18/krypt/store/dirstore"
 )
 
 const (
-	// MaxObject is the longest object the server takes.
-	MaxObject       = 16 << 40
-	defaultInFlight = 64
-	minToken        = 16
-)
+	// MaxObject is the longest object the server takes by default.
+	MaxObject = 16 << 40
 
-// progressTimeout is how long a client may send nothing before it is dropped.
-// It is a variable so a test can shorten it.
-var progressTimeout = 30 * time.Second
+	defaultInFlight  = 64
+	defaultPerVault  = 16
+	defaultWindow    = 10 * time.Second
+	defaultMinRate   = 16 << 10 // bytes per second
+	defaultHeaderMax = 16 << 10
+	minToken         = 16
+)
 
 // Tokens are one vault's credentials. A reader can read everything. A writer
 // can add objects and records, and read the chain it appends to, but not the
@@ -42,18 +45,77 @@ var progressTimeout = 30 * time.Second
 // to read any of it back.
 type Tokens struct{ Reader, Writer string }
 
+// VaultConfig is what an operator provisions for one vault: who may use it,
+// and the root key it must be rooted in. A vault is created only here, never
+// by a request: a genesis record under any other root is refused.
+type VaultConfig struct {
+	Tokens Tokens
+	Root   *sign.PublicKey
+}
+
 // Config is the server's configuration.
 type Config struct {
 	// Dir holds one directory per vault.
 	Dir string
-	// Vaults lists the vaults the server keeps and their tokens.
-	Vaults map[chain.VaultID]Tokens
+	// Vaults lists the vaults the server keeps.
+	Vaults map[chain.VaultID]VaultConfig
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
 	// Log receives one line per refused request; the standard logger if nil.
 	Log *log.Logger
-	// MaxInFlight is how many requests run at once; 64 when zero. More get a 503.
+
+	// MaxInFlight is how many requests run at once over all vaults (64 when
+	// zero), and MaxPerVault how many one vault may have (16 when zero), so one
+	// vault's credentials, or one slow client, cannot take every slot. More get
+	// a 503.
 	MaxInFlight int
+	MaxPerVault int
+	// A transfer, in either direction, must move at least MinRate bytes a
+	// second, judged over each Window (16 KiB/s over 10 s when zero), and may
+	// never stall for a whole Window. A client that is slower is dropped.
+	Window  time.Duration
+	MinRate int64
+	// MaxObject is the longest object taken; 16 TiB when zero.
+	MaxObject int64
+	// The HTTP server's own limits: how long a request's headers may take
+	// (10 s), how long an idle connection lives (60 s), and how large headers
+	// may be (16 KiB).
+	ReadHeaderTimeout time.Duration
+	IdleTimeout       time.Duration
+	MaxHeaderBytes    int
+}
+
+func (c *Config) defaults() {
+	if c.Now == nil {
+		c.Now = time.Now
+	}
+	if c.Log == nil {
+		c.Log = log.Default()
+	}
+	if c.MaxInFlight <= 0 {
+		c.MaxInFlight = defaultInFlight
+	}
+	if c.MaxPerVault <= 0 {
+		c.MaxPerVault = defaultPerVault
+	}
+	if c.Window <= 0 {
+		c.Window = defaultWindow
+	}
+	if c.MinRate <= 0 {
+		c.MinRate = defaultMinRate
+	}
+	if c.MaxObject <= 0 || c.MaxObject > MaxObject {
+		c.MaxObject = MaxObject
+	}
+	if c.ReadHeaderTimeout <= 0 {
+		c.ReadHeaderTimeout = 10 * time.Second
+	}
+	if c.IdleTimeout <= 0 {
+		c.IdleTimeout = 60 * time.Second
+	}
+	if c.MaxHeaderBytes <= 0 {
+		c.MaxHeaderBytes = defaultHeaderMax
+	}
 }
 
 // Server serves vaults.
@@ -66,26 +128,24 @@ type Server struct {
 type vaultState struct {
 	id     chain.VaultID
 	tokens Tokens
-	mu     sync.Mutex // one append at a time
+	slots  chan struct{} // this vault's share of the concurrency budget
+	mu     sync.Mutex    // one append at a time
 	store  *dirstore.Store
 	state  *chain.State
 }
 
-// New makes a server, opening each vault and replaying its chain. A vault
-// whose chain does not verify is an error: the server will not serve it.
+// New makes a server, opening each vault and replaying its chain against the
+// root the operator gave for it. A vault whose chain does not verify, or is
+// rooted elsewhere, is an error: the server will not serve it.
 func New(cfg Config) (*Server, error) {
-	if cfg.Now == nil {
-		cfg.Now = time.Now
-	}
-	if cfg.Log == nil {
-		cfg.Log = log.Default()
-	}
-	if cfg.MaxInFlight <= 0 {
-		cfg.MaxInFlight = defaultInFlight
-	}
+	cfg.defaults()
 	s := &Server{cfg: cfg, vaults: map[chain.VaultID]*vaultState{}, sem: make(chan struct{}, cfg.MaxInFlight)}
 	seen := map[string]chain.VaultID{}
-	for id, t := range cfg.Vaults {
+	for id, vc := range cfg.Vaults {
+		t := vc.Tokens
+		if vc.Root == nil {
+			return nil, fmt.Errorf("vault %s: no root key was given: a vault is provisioned under the root its genesis must name", id)
+		}
 		if len(t.Reader) < minToken || len(t.Writer) < minToken {
 			return nil, fmt.Errorf("vault %s: tokens are at least %d characters", id, minToken)
 		}
@@ -102,17 +162,17 @@ func New(cfg Config) (*Server, error) {
 		if err != nil {
 			return nil, err
 		}
-		st := chain.NewState(chain.Options{Now: cfg.Now})
+		st := chain.NewState(chain.Options{Root: vc.Root, Now: cfg.Now})
 		recs, err := ds.Records(nil, 1)
 		if err != nil {
 			return nil, fmt.Errorf("vault %s: %w", id, err)
 		}
 		for _, raw := range recs {
 			if _, untrusted, err := st.Apply(raw); err != nil || untrusted != "" {
-				return nil, fmt.Errorf("vault %s: its stored chain does not verify (%v %s)", id, err, untrusted)
+				return nil, fmt.Errorf("vault %s: its stored chain does not verify under the root given for it (%v %s)", id, err, untrusted)
 			}
 		}
-		s.vaults[id] = &vaultState{id: id, tokens: t, store: ds, state: st}
+		s.vaults[id] = &vaultState{id: id, tokens: t, slots: make(chan struct{}, min(cfg.MaxPerVault, cfg.MaxInFlight)), store: ds, state: st}
 	}
 	return s, nil
 }
@@ -174,6 +234,15 @@ func (s *Server) guard(need role, h func(http.ResponseWriter, *http.Request, *va
 			fail(w, http.StatusUnauthorized, "missing or wrong token")
 			return
 		}
+		// A vault's share first, then the whole budget: neither one vault nor
+		// one client can take every slot, and neither queues without end.
+		select {
+		case v.slots <- struct{}{}:
+			defer func() { <-v.slots }()
+		default:
+			fail(w, http.StatusServiceUnavailable, "too many requests at once for this vault")
+			return
+		}
 		select {
 		case s.sem <- struct{}{}:
 			defer func() { <-s.sem }()
@@ -181,7 +250,7 @@ func (s *Server) guard(need role, h func(http.ResponseWriter, *http.Request, *va
 			fail(w, http.StatusServiceUnavailable, "too many requests at once")
 			return
 		}
-		h(w, r, v)
+		h(newRateWriter(w, s.cfg), r, v)
 	}
 }
 
@@ -207,16 +276,79 @@ func parseHash(r *http.Request) (store.Hash, bool) {
 	return h, true
 }
 
-// progressBody gives a body a deadline that moves on with every read: a
-// client may take hours to send a large object, but not stop sending.
+var errTooSlow = errors.New("the transfer is slower than the server allows")
+
+// meter holds a transfer to a pace. Each read or write must finish within one
+// window, and over each window the bytes moved must come to at least the
+// minimum rate: a client that trickles a byte at a time is as unwelcome as one
+// that stops.
+type meter struct {
+	window time.Duration
+	min    int64
+	start  time.Time
+	n      int64
+}
+
+func newMeter(cfg Config) *meter {
+	return &meter{window: cfg.Window, min: cfg.MinRate, start: time.Now()}
+}
+
+// account notes n bytes moved, and returns errTooSlow at the end of a window
+// that did not move enough.
+func (m *meter) account(n int) error {
+	m.n += int64(n)
+	if el := time.Since(m.start); el >= m.window {
+		if m.n < int64(float64(m.min)*el.Seconds()) {
+			return errTooSlow
+		}
+		m.start, m.n = time.Now(), 0
+	}
+	return nil
+}
+
+// progressBody reads a request body at the pace the meter allows.
 type progressBody struct {
 	r  io.Reader
 	rc *http.ResponseController
+	m  *meter
 }
 
-func (p progressBody) Read(b []byte) (int, error) {
-	p.rc.SetReadDeadline(time.Now().Add(progressTimeout))
-	return p.r.Read(b)
+func (p *progressBody) Read(b []byte) (int, error) {
+	p.rc.SetReadDeadline(time.Now().Add(p.m.window))
+	n, err := p.r.Read(b)
+	if serr := p.m.account(n); serr != nil {
+		return n, serr
+	}
+	return n, err
+}
+
+// rateWriter writes a response at the pace the meter allows, with a deadline on
+// every write, so a client that does not read cannot hold a slot.
+type rateWriter struct {
+	http.ResponseWriter
+	rc *http.ResponseController
+	m  *meter
+}
+
+func newRateWriter(w http.ResponseWriter, cfg Config) *rateWriter {
+	return &rateWriter{ResponseWriter: w, rc: http.NewResponseController(w), m: newMeter(cfg)}
+}
+
+func (w *rateWriter) Write(b []byte) (int, error) {
+	w.rc.SetWriteDeadline(time.Now().Add(w.m.window))
+	n, err := w.ResponseWriter.Write(b)
+	if serr := w.m.account(n); serr != nil && err == nil {
+		err = serr
+	}
+	return n, err
+}
+
+// Unwrap lets a ResponseController reach the connection.
+func (w *rateWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// body is a request's body, held to the pace.
+func (s *Server) body(w http.ResponseWriter, r *http.Request, max int64) io.Reader {
+	return &progressBody{r: http.MaxBytesReader(w, r.Body, max), rc: http.NewResponseController(w), m: newMeter(s.cfg)}
 }
 
 func (s *Server) putObject(w http.ResponseWriter, r *http.Request, v *vaultState) {
@@ -226,13 +358,12 @@ func (s *Server) putObject(w http.ResponseWriter, r *http.Request, v *vaultState
 		return
 	}
 	size := r.ContentLength
-	if size < 0 || size > MaxObject {
-		fail(w, http.StatusLengthRequired, "send the object's length, at most 16 TiB")
+	if size < 0 || size > s.cfg.MaxObject {
+		fail(w, http.StatusLengthRequired, fmt.Sprintf("send the object's length, at most %d bytes", s.cfg.MaxObject))
 		return
 	}
 	_, had, _ := v.store.HasObject(r.Context(), h)
-	body := progressBody{http.MaxBytesReader(w, r.Body, size), http.NewResponseController(w)}
-	if err := v.store.PutObject(r.Context(), h, size, body); err != nil {
+	if err := v.store.PutObject(r.Context(), h, size, s.body(w, r, size)); err != nil {
 		switch {
 		case errors.Is(err, store.ErrHash):
 			fail(w, http.StatusUnprocessableEntity, "the bytes do not hash to the name, or are not the length sent")
@@ -293,7 +424,7 @@ func (s *Server) getObject(w http.ResponseWriter, r *http.Request, v *vaultState
 
 // postRecord appends a record if it is the next one and verifies.
 func (s *Server) postRecord(w http.ResponseWriter, r *http.Request, v *vaultState) {
-	raw, err := io.ReadAll(progressBody{http.MaxBytesReader(w, r.Body, chain.MaxRecord), http.NewResponseController(w)})
+	raw, err := io.ReadAll(s.body(w, r, chain.MaxRecord))
 	if err != nil {
 		fail(w, http.StatusRequestEntityTooLarge, "the record could not be read (at most 64 MiB)")
 		return
@@ -305,6 +436,9 @@ func (s *Server) postRecord(w http.ResponseWriter, r *http.Request, v *vaultStat
 		code := http.StatusUnprocessableEntity
 		if errors.Is(err, chain.ErrOutOfOrder) {
 			code = http.StatusConflict
+		}
+		if errors.Is(err, chain.ErrRoot) {
+			err = errors.New("the genesis names a root other than the one this vault was provisioned with")
 		}
 		s.cfg.Log.Printf("kryptd: vault %s: refused a record: %v", v.id, err)
 		fail(w, code, err.Error())
@@ -431,4 +565,17 @@ func (s *Server) getHead(w http.ResponseWriter, r *http.Request, v *vaultState) 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(headJSON{seq, chain.Hash(h).String()})
+}
+
+// HTTPServer is an http.Server for the handler with the configured limits on
+// headers and idle connections. It sets no overall read or write timeout,
+// because objects are large; every transfer is held to a pace instead.
+func (s *Server) HTTPServer(tlsCfg *tls.Config) *http.Server {
+	return &http.Server{
+		Handler:           s.Handler(),
+		TLSConfig:         tlsCfg,
+		ReadHeaderTimeout: s.cfg.ReadHeaderTimeout,
+		IdleTimeout:       s.cfg.IdleTimeout,
+		MaxHeaderBytes:    s.cfg.MaxHeaderBytes,
+	}
 }
