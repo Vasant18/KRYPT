@@ -82,7 +82,7 @@ func TestCheckObjectsListsAtMostSomeProblems(t *testing.T) {
 	}
 }
 
-func TestAStoppedCheckSaysSo(t *testing.T) {
+func TestCheckObjectsStopsWhenCancelled(t *testing.T) {
 	v := newVault(t)
 	src := filepath.Join(v.Dir, "src")
 	writeTree(t, src, sampleFiles()[:2])
