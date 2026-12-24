@@ -113,3 +113,18 @@ func BenchmarkGenerate(b *testing.B) {
 		})
 	}
 }
+
+func FuzzParseAndUnwrap(f *testing.F) {
+	k, _ := Generate(suite.XWing)
+	w, _ := Wrap(k.Public(), []byte("info"), bytes.Repeat([]byte{1}, 32))
+	f.Add(k.Public().Bytes(), w)
+	f.Add([]byte{0x64, 0x7a}, []byte{})
+	f.Fuzz(func(t *testing.T, pub, wrapped []byte) {
+		if p, err := ParsePublicKey(pub); err == nil && !bytes.Equal(p.Bytes(), pub) {
+			t.Fatal("a public key parses but does not re-encode to its input")
+		}
+		if out, err := Unwrap(k, []byte("info"), wrapped); err == nil && len(out) != 32 {
+			t.Fatalf("a wrapped key opens to %d bytes", len(out))
+		}
+	})
+}

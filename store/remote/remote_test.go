@@ -217,3 +217,18 @@ func TestOnlyHTTPSAddresses(t *testing.T) {
 		}
 	}
 }
+
+func FuzzParseRecords(f *testing.F) {
+	f.Add(frame([]byte("one"), []byte("two")))
+	f.Add([]byte{})
+	f.Add([]byte{0, 0, 0, 5, 1, 2})
+	f.Fuzz(func(t *testing.T, in []byte) {
+		recs, err := parseRecords(bytes.NewReader(in))
+		if err != nil {
+			return
+		}
+		if !bytes.Equal(frame(recs...), in) {
+			t.Fatal("records that parse do not frame back to their input")
+		}
+	})
+}

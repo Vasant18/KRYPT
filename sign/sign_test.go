@@ -184,3 +184,31 @@ func BenchmarkGenerate(b *testing.B) {
 		})
 	}
 }
+
+func FuzzParseKeys(f *testing.F) {
+	k, _ := Generate(suite.MLDSA65Ed25519)
+	f.Add(k.Public().Bytes())
+	f.Add(k.Bytes())
+	f.Add([]byte{0x02, 0x01})
+	f.Fuzz(func(t *testing.T, in []byte) {
+		if p, err := ParsePublicKey(in); err == nil && !bytes.Equal(p.Bytes(), in) {
+			t.Fatal("a public key parses but does not re-encode to its input")
+		}
+		if k, err := ParsePrivateKey(in); err == nil && !bytes.Equal(k.Bytes(), in) {
+			t.Fatal("a private key parses but does not re-encode to its input")
+		}
+	})
+}
+
+func FuzzVerify(f *testing.F) {
+	k, _ := Generate(suite.MLDSA65Ed25519)
+	sig, _ := k.Sign("krypt fuzz", []byte("m"))
+	f.Add(sig, []byte("m"))
+	f.Add([]byte{}, []byte{})
+	pub := k.Public()
+	f.Fuzz(func(t *testing.T, sig, msg []byte) {
+		if err := pub.Verify("krypt fuzz", msg, sig); err == nil && !bytes.Equal(msg, []byte("m")) {
+			t.Fatal("a signature verifies for a message that was not signed")
+		}
+	})
+}

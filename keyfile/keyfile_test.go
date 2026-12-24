@@ -136,3 +136,19 @@ func TestMismatchedPublicKey(t *testing.T) {
 		t.Fatal("a recipient key file with another public key opens")
 	}
 }
+
+func FuzzOpen(f *testing.F) {
+	k, _ := sign.Generate(suite.MLDSA65Ed25519)
+	good, _ := SealSigning(k, pass)
+	rk, _ := kem.Generate(suite.XWing)
+	goodR, _ := SealRecipient(rk, pass)
+	f.Add(good)
+	f.Add(goodR)
+	f.Add([]byte("-----BEGIN KRYPT SIGNING PRIVATE KEY-----\n-----END KRYPT SIGNING PRIVATE KEY-----\n"))
+	f.Fuzz(func(t *testing.T, in []byte) {
+		// Nothing a file holds may make opening panic or take long.
+		OpenSigning(in, pass)
+		OpenRecipient(in, pass)
+		PublicOf(in)
+	})
+}

@@ -51,3 +51,44 @@ func TestRefusals(t *testing.T) {
 		t.Error("a trailing byte is accepted")
 	}
 }
+
+// Whatever the input, the reader's operations never panic, and a reader that
+// has failed stays failed.
+func FuzzReader(f *testing.F) {
+	var w Writer
+	w.U8(1)
+	w.String("x")
+	w.Var([]byte{1, 2})
+	w.U32(2)
+	f.Add(w.Bytes(), uint8(0))
+	f.Add([]byte{}, uint8(3))
+	f.Fuzz(func(t *testing.T, in []byte, ops uint8) {
+		r := NewReader(in)
+		for i := uint8(0); i < ops%16; i++ {
+			switch (ops >> 4) % 8 {
+			case 0:
+				r.U8()
+			case 1:
+				r.U32()
+			case 2:
+				r.U64()
+			case 3:
+				r.Var(64)
+			case 4:
+				r.String(64)
+			case 5:
+				r.Count(8)
+			case 6:
+				r.Bool()
+			case 7:
+				r.Raw(3)
+			}
+		}
+		err := r.Err()
+		r.U8()
+		if err != nil && r.Err() == nil {
+			t.Fatal("a failed reader recovered")
+		}
+		r.End()
+	})
+}

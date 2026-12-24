@@ -217,7 +217,11 @@ func (c *Client) Records(ctx context.Context, from uint64) ([][]byte, error) {
 		return nil, apiError(resp)
 	}
 	defer resp.Body.Close()
-	body := io.LimitReader(resp.Body, maxRecordsBody)
+	return parseRecords(io.LimitReader(resp.Body, maxRecordsBody))
+}
+
+// parseRecords reads records framed as a 4-byte length and the record.
+func parseRecords(body io.Reader) ([][]byte, error) {
 	var out [][]byte
 	var n [4]byte
 	for {
