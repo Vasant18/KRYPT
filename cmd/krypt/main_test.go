@@ -341,3 +341,13 @@ func TestKeygenAsksTwiceAndInsistsTheyMatch(t *testing.T) {
 		t.Errorf("inspect asked for a passphrase")
 	}
 }
+
+func TestVersionNamesTheProgram(t *testing.T) {
+	c := newCLI(t)
+	for _, arg := range []string{"--version", "-version", "version"} {
+		out, _, code := c.run(arg)
+		if code != 0 || !strings.HasPrefix(out, "krypt ") {
+			t.Errorf("%s: exit %d, output %q", arg, code, out)
+		}
+	}
+}

@@ -21,6 +21,7 @@ import (
 
 	"github.com/Vasant18/krypt/chain"
 	"github.com/Vasant18/krypt/internal/armor"
+	"github.com/Vasant18/krypt/internal/version"
 	"github.com/Vasant18/krypt/server"
 	"github.com/Vasant18/krypt/sign"
 )
@@ -30,6 +31,7 @@ const usage = `kryptd: a blind store for KRYPT vaults.
   kryptd -dir DIR -vaults FILE -cert FILE -key FILE [-listen ADDR]
   kryptd init-cert -cert FILE -key FILE -host NAME...   make a certificate; prints its pin
   kryptd pin -cert FILE                                 print a certificate's pin
+  kryptd --version                                      print the version
 
 The vaults file is JSON, readable by its owner only:
   [{"id": "<32 hex digits>", "root": "root.pub", "reader": "<token>", "writer": "<token>"}]
@@ -53,6 +55,9 @@ func run(args []string, out, errw io.Writer) error {
 			return initCert(args[1:], out, errw)
 		case "pin":
 			return pin(args[1:], out, errw)
+		case "--version", "-version", "version":
+			fmt.Fprintln(out, version.String("kryptd"))
+			return nil
 		}
 	}
 	return serve(args, out, errw)

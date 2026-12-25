@@ -104,3 +104,12 @@ func TestInitCertAndPin(t *testing.T) {
 		t.Error("a server starts with no configuration")
 	}
 }
+
+func TestVersionNamesTheProgram(t *testing.T) {
+	for _, arg := range []string{"--version", "version"} {
+		var out, errb bytes.Buffer
+		if err := run([]string{arg}, &out, &errb); err != nil || !strings.HasPrefix(out.String(), "kryptd ") {
+			t.Errorf("%s: %v, output %q", arg, err, out.String())
+		}
+	}
+}

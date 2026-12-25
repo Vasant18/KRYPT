@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/Vasant18/krypt/internal/version"
 )
 
 const usage = `krypt: a backup vault with hybrid post-quantum encryption and signatures.
@@ -26,11 +28,12 @@ A vault (needs -store, -root and -vault, or -first-use the first time):
   verify [-deep] [-allow-untrusted]
   restore -backup ID|N -key RECIPIENTKEY -to DIR [-path P]...
   rotate recipient -old-key KEY -new-cert CERT [-drop SERIAL]... -signer KEY -signer-cert FILE
-  rotate signer -new-key KEY -new-cert FILE [-signer KEY -signer-cert FILE | -takeover -revocations FILE]
+  rotate signer -new-key KEY -new-cert FILE [-signer KEY -signer-cert FILE | -takeover -list FILE]
   publish list|policy FILE -signer KEY -signer-cert FILE
   delete -backup ID... -signer KEY -signer-cert FILE
 
   bench                                    time the operations
+  version                                  print the version (also --version)
 
 Common flags: -store dir:PATH | https://HOST:PORT/v1/vaults/ID, -root FILE.pub,
 -vault ID, -first-use, -state FILE, -pin SHA256 (https), and the token in KRYPT_TOKEN.
@@ -68,6 +71,10 @@ func run(e *env, args []string) int {
 		if len(args) == 0 {
 			return exitUsage
 		}
+		return exitOK
+	}
+	if args[0] == "--version" || args[0] == "-version" || args[0] == "version" {
+		fmt.Fprintln(e.out, version.String("krypt"))
 		return exitOK
 	}
 	cmd, rest := args[0], args[1:]
