@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+Release files are named like the other products: `krypt-v0.1.1-linux-arm64.tar.gz`,
+with a `SHA256SUMS` file beside them. Each tarball holds `krypt`, `kryptd`, the
+examples and the project's top-level documents.
+
 ## 0.1.0
 
 The first release.

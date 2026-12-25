@@ -24,9 +24,9 @@ nothing to install on the machines but the binaries.
 **Release tarball** (Linux and macOS, amd64 and arm64):
 
 ```sh
-tar -xzf krypt_v0.1.0_linux_amd64.tar.gz
-grep linux_amd64 SHA256SUMS | shasum -a 256 -c      # check the download first
-sudo install -m 0755 krypt_v0.1.0_linux_amd64/krypt krypt_v0.1.0_linux_amd64/kryptd /usr/local/bin/
+tar -xzf krypt-v0.1.1-linux-amd64.tar.gz
+grep linux-amd64 SHA256SUMS | shasum -a 256 -c      # check the download first
+sudo install -m 0755 krypt-v0.1.1-linux-amd64/krypt krypt-v0.1.1-linux-amd64/kryptd /usr/local/bin/
 krypt --version
 ```
 

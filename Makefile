@@ -39,7 +39,7 @@ dist:
 	rm -rf dist && mkdir -p dist
 	@set -e; for p in $(PLATFORMS); do \
 		os=$${p%/*}; arch=$${p#*/}; \
-		name=krypt_$(VERSION)_$${os}_$${arch}; \
+		name=krypt-$(VERSION)-$${os}-$${arch}; \
 		mkdir -p dist/$$name; \
 		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags "$(LDFLAGS)" -o dist/$$name/ ./cmd/krypt ./cmd/kryptd; \
 		cp -R README.md LICENSE CHANGELOG.md SECURITY.md examples dist/$$name/; \
