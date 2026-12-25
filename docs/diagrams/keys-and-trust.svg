@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1592" height="840" viewBox="4 60 1592 840" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<rect x="4" y="60" width="1592" height="840" fill="#1e1e1e"/>
+<rect x="40" y="110" width="960" height="210" rx="2" fill="#2a2336" stroke="#7a5ad0" stroke-width="1.6"/>
+<rect x="40" y="96" width="126.9921875" height="28" fill="#7a5ad0"/>
+<text x="51" y="115" font-size="14" font-weight="600" fill="#f4f0ff">Offline: the root</text>
+<rect x="40" y="410" width="360" height="200" rx="2" fill="#1f262e" stroke="#3d8bd6" stroke-width="1.6"/>
+<rect x="40" y="396" width="181.453125" height="28" fill="#4da3f0"/>
+<text x="51" y="415" font-size="14" font-weight="600" fill="#10202e">Online: the backup host</text>
+<rect x="460" y="410" width="540" height="200" rx="2" fill="#1f2b24" stroke="#35b25c" stroke-width="1.6"/>
+<rect x="460" y="396" width="92.796875" height="28" fill="#3fbf66"/>
+<text x="471" y="415" font-size="14" font-weight="600" fill="#102016">Recipients</text>
+<rect x="40" y="700" width="960" height="170" rx="2" fill="#252526" stroke="#7a7a80" stroke-width="1.6"/>
+<rect x="40" y="686" width="145.1328125" height="28" fill="#8a8a90"/>
+<text x="51" y="705" font-size="14" font-weight="600" fill="#1e1e1e">The vault&#x27;s history</text>
+<rect x="1040" y="110" width="520" height="760" rx="2" fill="#252526" stroke="#7a7a80" stroke-width="1.6"/>
+<rect x="1040" y="96" width="200.953125" height="28" fill="#8a8a90"/>
+<text x="1051" y="115" font-size="14" font-weight="600" fill="#1e1e1e">If a key or a token is stolen</text>
+<rect x="80" y="160" width="300" height="99" rx="7" fill="#331f21" stroke="#e5484d" stroke-width="2"/>
+<text x="94" y="188.0" font-size="15" font-weight="600" fill="#ececec">Root key</text>
+<text x="94" y="212.0" font-size="12" fill="#a3a3aa">ML-DSA-87 + Ed25519</text>
+<text x="94" y="228.0" font-size="12" fill="#a3a3aa">certifies every other key</text>
+<text x="94" y="244.0" font-size="12" fill="#a3a3aa">kept in a safe, never on a server</text>
+<rect x="420" y="160" width="270" height="99" rx="7" fill="#262627" stroke="#8c8c92" stroke-width="1.2"/>
+<text x="434" y="188.0" font-size="15" font-weight="600" fill="#ececec">Policy of suites</text>
+<text x="434" y="212.0" font-size="12" fill="#a3a3aa">the algorithms a vault accepts</text>
+<text x="434" y="228.0" font-size="12" fill="#a3a3aa">signed by the root, published in the chain</text>
+<rect x="730" y="160" width="240" height="99" rx="7" fill="#262627" stroke="#8c8c92" stroke-width="1.2"/>
+<text x="744" y="188.0" font-size="15" font-weight="600" fill="#ececec">Revocation lists</text>
+<text x="744" y="212.0" font-size="12" fill="#a3a3aa">numbered, only ever growing</text>
+<text x="744" y="228.0" font-size="12" fill="#a3a3aa">retired or compromised from record N</text>
+<rect x="80" y="460" width="280" height="99" rx="7" fill="#262627" stroke="#8c8c92" stroke-width="1.2"/>
+<text x="94" y="488.0" font-size="15" font-weight="600" fill="#ececec">Signer key</text>
+<text x="94" y="512.0" font-size="12" fill="#a3a3aa">ML-DSA-65 + Ed25519</text>
+<text x="94" y="528.0" font-size="12" fill="#a3a3aa">certificate from the root, one year</text>
+<text x="94" y="544.0" font-size="12" fill="#a3a3aa">signs every record</text>
+<rect x="500" y="460" width="460" height="99" rx="7" fill="#262627" stroke="#8c8c92" stroke-width="1.2"/>
+<text x="514" y="488.0" font-size="15" font-weight="600" fill="#ececec">Recipient keys: ops and escrow</text>
+<text x="514" y="512.0" font-size="12" fill="#a3a3aa">ML-KEM-768 + X25519</text>
+<text x="514" y="528.0" font-size="12" fill="#a3a3aa">every backup&#x27;s data key is wrapped to each</text>
+<text x="514" y="544.0" font-size="12" fill="#a3a3aa">rotated by rewrap: no data is touched</text>
+<rect x="80" y="750" width="156" height="83" rx="7" fill="#262627" stroke="#8c8c92" stroke-width="1.2"/>
+<text x="94" y="778.0" font-size="15" font-weight="600" fill="#ececec" font-family="Menlo, monospace">genesis</text>
+<text x="94" y="802.0" font-size="12" fill="#a3a3aa">root, policy</text>
+<text x="94" y="818.0" font-size="12" fill="#a3a3aa">first signer</text>
+<rect x="264" y="750" width="156" height="83" rx="7" fill="#262627" stroke="#8c8c92" stroke-width="1.2"/>
+<text x="278" y="778.0" font-size="15" font-weight="600" fill="#ececec" font-family="Menlo, monospace">backup</text>
+<text x="278" y="802.0" font-size="12" fill="#a3a3aa">manifest of hashes</text>
+<text x="278" y="818.0" font-size="12" fill="#a3a3aa">wrapped keys</text>
+<rect x="448" y="750" width="156" height="83" rx="7" fill="#262627" stroke="#8c8c92" stroke-width="1.2"/>
+<text x="462" y="778.0" font-size="15" font-weight="600" fill="#ececec" font-family="Menlo, monospace">backup</text>
+<text x="462" y="802.0" font-size="12" fill="#a3a3aa">manifest of hashes</text>
+<text x="462" y="818.0" font-size="12" fill="#a3a3aa">wrapped keys</text>
+<rect x="632" y="750" width="156" height="83" rx="7" fill="#262627" stroke="#8c8c92" stroke-width="1.2"/>
+<text x="646" y="778.0" font-size="15" font-weight="600" fill="#ececec" font-family="Menlo, monospace">rewrap</text>
+<text x="646" y="802.0" font-size="12" fill="#a3a3aa">keys wrapped to</text>
+<text x="646" y="818.0" font-size="12" fill="#a3a3aa">a new recipient</text>
+<rect x="816" y="750" width="156" height="83" rx="7" fill="#262627" stroke="#8c8c92" stroke-width="1.2"/>
+<text x="830" y="778.0" font-size="15" font-weight="600" fill="#ececec" font-family="Menlo, monospace">signer</text>
+<text x="830" y="802.0" font-size="12" fill="#a3a3aa">a handover</text>
+<text x="830" y="818.0" font-size="12" fill="#a3a3aa">or a takeover</text>
+<rect x="1080" y="160" width="440" height="83" rx="7" fill="#331f21" stroke="#e5484d" stroke-width="2"/>
+<text x="1094" y="188.0" font-size="15" font-weight="600" fill="#ececec">The root key</text>
+<text x="1094" y="212.0" font-size="12" fill="#a3a3aa">Start a new vault under a new root.</text>
+<text x="1094" y="228.0" font-size="12" fill="#a3a3aa">It never leaves the safe, so this should not happen.</text>
+<rect x="1080" y="312.25" width="440" height="83" rx="7" fill="#2d2418" stroke="#e8761a" stroke-width="2"/>
+<text x="1094" y="340.2" font-size="15" font-weight="600" fill="#ececec">The signer key</text>
+<text x="1094" y="364.2" font-size="12" fill="#a3a3aa">The root revokes it from a record number and a new signer takes over.</text>
+<text x="1094" y="380.2" font-size="12" fill="#a3a3aa">Until then: it can add backups and delete unlocked ones.</text>
+<rect x="1080" y="464.5" width="440" height="83" rx="7" fill="#2c2615" stroke="#d9a520" stroke-width="2"/>
+<text x="1094" y="492.5" font-size="15" font-weight="600" fill="#ececec">A recipient key</text>
+<text x="1094" y="516.5" font-size="12" fill="#a3a3aa">Opens every backup wrapped to it, and cannot be recalled.</text>
+<text x="1094" y="532.5" font-size="12" fill="#a3a3aa">Rotate it, and treat what it could open as exposed.</text>
+<rect x="1080" y="616.75" width="440" height="67" rx="7" fill="#1b2c21" stroke="#35b25c" stroke-width="2"/>
+<text x="1094" y="644.8" font-size="15" font-weight="600" fill="#ececec">A writer token</text>
+<text x="1094" y="668.8" font-size="12" fill="#a3a3aa">Adds data. It cannot forge a record or read an object.</text>
+<rect x="1080" y="753.0" width="440" height="67" rx="7" fill="#1b2c21" stroke="#35b25c" stroke-width="2"/>
+<text x="1094" y="781.0" font-size="15" font-weight="600" fill="#ececec">The server&#x27;s disk or the traffic</text>
+<text x="1094" y="805.0" font-size="12" fill="#a3a3aa">Ciphertext and signed records, and nothing to decrypt.</text>
+<path d="M236,791.5 L264,791.5" fill="none" stroke="#9a9aa0" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M264.0,791.5 L255.0,795.5 L255.0,787.5 Z" fill="#9a9aa0"/>
+<path d="M420,791.5 L448,791.5" fill="none" stroke="#9a9aa0" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M448.0,791.5 L439.0,795.5 L439.0,787.5 Z" fill="#9a9aa0"/>
+<path d="M604,791.5 L632,791.5" fill="none" stroke="#9a9aa0" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M632.0,791.5 L623.0,795.5 L623.0,787.5 Z" fill="#9a9aa0"/>
+<path d="M788,791.5 L816,791.5" fill="none" stroke="#9a9aa0" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M816.0,791.5 L807.0,795.5 L807.0,787.5 Z" fill="#9a9aa0"/>
+<path d="M299.9,259 L299.9,460" fill="none" stroke="#9a9aa0" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M299.9,460.0 L295.8,451.0 L303.9,451.0 Z" fill="#9a9aa0"/>
+<path d="M365.0,259 L365.0,345.5 Q365.0,359.5 379.0,359.5 L647.0,359.5 Q661.0,359.5 661.0,373.5 L661.0,460" fill="none" stroke="#9a9aa0" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M661.0,460.0 L657.0,451.0 L665.0,451.0 Z" fill="#9a9aa0"/>
+<path d="M300.08000000000004,559 L300.08000000000004,750" fill="none" stroke="#9a9aa0" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M300.1,750.0 L296.0,741.0 L304.1,741.0 Z" fill="#9a9aa0"/>
+<path d="M730.0,559 L730.0,750" fill="none" stroke="#9a9aa0" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M730.0,750.0 L726.0,741.0 L734.0,741.0 Z" fill="#9a9aa0"/>
+<rect x="245.19882812499998" y="349.5" width="109.40234375" height="20" fill="#1e1e1e"/>
+<text x="299.9" y="364.0" font-size="12" text-anchor="middle" fill="#dcdcdf">certifies the signer</text>
+<rect x="448.958984375" y="349.5" width="128.08203125" height="20" fill="#1e1e1e"/>
+<text x="513.0" y="364.0" font-size="12" text-anchor="middle" fill="#dcdcdf">certifies the recipients</text>
+<rect x="245.05070312500004" y="644.5" width="110.05859375" height="20" fill="#1e1e1e"/>
+<text x="300.08000000000004" y="659.0" font-size="12" text-anchor="middle" fill="#dcdcdf">signs every record</text>
+<rect x="683.978515625" y="644.5" width="92.04296875" height="20" fill="#1e1e1e"/>
+<text x="730.0" y="659.0" font-size="12" text-anchor="middle" fill="#dcdcdf">rewrap records</text>
+</svg>
