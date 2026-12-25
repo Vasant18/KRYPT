@@ -113,3 +113,17 @@ func TestVersionNamesTheProgram(t *testing.T) {
 		}
 	}
 }
+
+func TestTheExampleVaultsFileLoads(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "examples", "vaults.example.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	writeRoot(t, dir, "root.pub")
+	p := vaultsFile(t, dir, string(text), 0o600)
+	got, err := loadVaults(p)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("the example does not load: %v %v", got, err)
+	}
+}

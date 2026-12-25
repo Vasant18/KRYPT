@@ -1,0 +1,16 @@
+[Unit]
+Description=KRYPT backup of /srv/files
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=krypt-backup
+EnvironmentFile=/etc/krypt/backup.env
+ExecStart=/usr/local/bin/krypt-backup
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/krypt
+ReadOnlyPaths=/srv/files

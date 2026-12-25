@@ -4,6 +4,8 @@ Go 1.27 or later. No other dependency: `go.mod` lists none.
 
 ## Tests
 
+`make check` runs vet, the short tests and the race detector in one go. By hand:
+
 ```sh
 go vet ./...
 go test -short ./...        # under a minute
@@ -40,15 +42,26 @@ recipients, starts `kryptd` over TLS, backs up, verifies, restores and compares,
 then tampers with a stored object, rolls the server back, and uses a wrong pin,
 and checks each is refused. It cleans up after itself.
 
+`scripts/docker-demo.sh` does the same story with the container images and the
+compose file: it makes keys in a volume, provisions a vault, starts `kryptd` in a
+container and waits for its health check, backs up, verifies, restores and
+compares, and tampers with a stored object. It needs Docker, and removes its
+containers and volumes when it ends.
+
 | Script | Ports |
 |---|---|
 | `scripts/e2e.sh` | 17901 (kryptd) |
+| `scripts/docker-demo.sh` | 18040 on 127.0.0.1 (kryptd in a container) |
 
-The ports 17900 to 17909 are KRYPT's. The script checks its port is free before
-it starts, stops `kryptd` on exit, and checks nothing is left listening.
-Go tests that need a server use `httptest` on random loopback ports.
+The ports 17900 to 17909 and 18040 to 18049 are KRYPT's. Each script checks its
+port is free before it starts, stops what it started on exit, and checks nothing
+is left listening. Go tests that need a server use `httptest` on random loopback
+ports.
 
 ## Tools
+
+`make build` puts both programs in `./bin`; `make dist` makes release tarballs for
+Linux and macOS on amd64 and arm64; `make docker` builds the two images.
 
 ```sh
 go build -o /tmp/krypt ./cmd/krypt

@@ -1,0 +1,56 @@
+# KRYPT in containers: the server, a one-time setup, and the client tools.
+#
+#   docker compose --profile tools run --rm krypt keygen root -out /keys/root.key
+#   docker compose --profile setup run --rm setup
+#   docker compose up -d kryptd
+#
+# scripts/docker-demo.sh runs the whole story. The `keys` volume is for the demo
+# only: in a real deployment the root key never lives on the server's host.
+name: krypt
+
+services:
+  kryptd:
+    build:
+      context: .
+      target: kryptd
+      args: {VERSION: "${VERSION:-dev}"}
+    image: krypt/kryptd:${VERSION:-dev}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${KRYPTD_PORT:-18040}:7900"
+    volumes:
+      - data:/data
+      - config:/config:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  setup:
+    profiles: ["setup"]
+    image: krypt/kryptd:${VERSION:-dev}
+    entrypoint: ["sh", "/setup.sh"]
+    volumes:
+      - config:/config
+      - keys:/keys:ro
+      - ./examples/docker/setup.sh:/setup.sh:ro
+
+  krypt:
+    profiles: ["tools"]
+    build:
+      context: .
+      target: krypt
+      args: {VERSION: "${VERSION:-dev}"}
+    image: krypt/krypt:${VERSION:-dev}
+    environment:
+      KRYPT_PASSPHRASE: "${KRYPT_PASSPHRASE:-}"
+      KRYPT_TOKEN: "${KRYPT_TOKEN:-}"
+    volumes:
+      - keys:/keys
+      - work:/work
+      - config:/config:ro
+
+volumes:
+  data:
+  config:
+  keys:
+  work:

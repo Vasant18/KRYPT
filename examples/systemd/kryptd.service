@@ -1,0 +1,23 @@
+[Unit]
+Description=KRYPT vault server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=kryptd
+Group=kryptd
+ExecStart=/usr/local/bin/kryptd -dir /var/lib/kryptd -vaults /etc/kryptd/vaults.json \
+    -cert /etc/kryptd/server.crt -key /etc/kryptd/server.key -listen 0.0.0.0:7900
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/kryptd
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

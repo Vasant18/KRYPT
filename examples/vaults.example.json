@@ -1,0 +1,8 @@
+[
+  {
+    "id": "0123456789abcdef0123456789abcdef",
+    "root": "root.pub",
+    "reader": "replace-with-a-long-random-reader-token",
+    "writer": "replace-with-a-different-long-random-writer-token"
+  }
+]
