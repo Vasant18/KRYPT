@@ -270,7 +270,7 @@ func cmdCert(e *env, args []string) error {
 	if err := writeNew(*out, armor.Encode(armor.Certificate, c.Bytes())); err != nil {
 		return err
 	}
-	fmt.Fprintf(e.out, "certificate %s for %q (%s), valid until %s\n", c.Serial, c.Subject, c.Usage, time.Unix(c.NotAfter, 0).UTC().Format("2006-01-02"))
+	fmt.Fprintf(e.out, "certificate %s for %s (%s), valid until %s\n", c.Serial, quote(c.Subject), c.Usage, time.Unix(c.NotAfter, 0).UTC().Format("2006-01-02"))
 	return nil
 }
 
@@ -426,8 +426,8 @@ func cmdInspect(e *env, args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(e.out, "certificate\n  serial   %s\n  subject  %q\n  usage    %s\n  valid    %s to %s\n  issuer   %s\n",
-			c.Serial, c.Subject, c.Usage, time.Unix(c.NotBefore, 0).UTC().Format(time.RFC3339), time.Unix(c.NotAfter, 0).UTC().Format(time.RFC3339), c.Issuer)
+		fmt.Fprintf(e.out, "certificate\n  serial   %s\n  subject  %s\n  usage    %s\n  valid    %s to %s\n  issuer   %s\n",
+			c.Serial, quote(c.Subject), c.Usage, time.Unix(c.NotBefore, 0).UTC().Format(time.RFC3339), time.Unix(c.NotAfter, 0).UTC().Format(time.RFC3339), c.Issuer)
 	case armor.Revocations:
 		l, err := cert.ParseList(b)
 		if err != nil {

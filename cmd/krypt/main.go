@@ -7,7 +7,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/Vasant18/krypt/internal/version"
 )
@@ -120,26 +123,57 @@ func run(e *env, args []string) int {
 	case errors.Is(err, flag.ErrHelp):
 		return exitOK
 	case errors.As(err, &ut):
-		fmt.Fprintln(e.err, "krypt:", clean(ut.Error()))
+		fmt.Fprintln(e.err, "krypt:", cleanLines(ut.Error()))
 		return exitUntrusted
 	case errors.As(err, &ue):
-		fmt.Fprintln(e.err, "krypt:", clean(ue.msg))
+		fmt.Fprintln(e.err, "krypt:", cleanLines(ue.msg))
 		return exitUsage
 	default:
-		fmt.Fprintln(e.err, "krypt:", clean(err.Error()))
+		fmt.Fprintln(e.err, "krypt:", cleanLines(err.Error()))
 		return exitFail
 	}
 }
 
-// clean drops control characters from text that may have come from a store,
-// a certificate or a file name, so it cannot drive the terminal.
-func clean(s string) string {
-	return strings.Map(func(r rune) rune {
-		if r == '\n' || r == '\t' || (r >= 0x20 && r != 0x7f && !(r >= 0x80 && r < 0xa0)) {
-			return r
+// unseen reports runes a reader cannot see or that move or hide text:
+// controls, format, separator, private-use and unassigned code points, variation
+// selectors and fillers, and the printable ones that draw nothing.
+func unseen(r rune) bool {
+	// the last two are printable but blank: braille blank, null notehead
+	return !unicode.IsPrint(r) || r == 0x2800 || r == 0x1d159 ||
+		unicode.In(r, unicode.Variation_Selector, unicode.Other_Default_Ignorable_Code_Point)
+}
+
+// clean makes text that may have come from a store, a certificate or a file
+// name fit for one line of a terminal: every unseen rune, line break and
+// invalid byte is written as \xNN or \u{NNNN}.
+func clean(s string) string { return escape(s, false) }
+
+// cleanLines is clean for text that has lines of its own: "\n" stays.
+func cleanLines(s string) string { return escape(s, true) }
+
+// quote is s in double quotes, with Go's escapes and then the unseen runes
+// that a quoted string leaves raw.
+func quote(s string) string { return clean(strconv.Quote(s)) }
+
+func escape(s string, keepNewline bool) string {
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		r, n := utf8.DecodeRuneInString(s[i:])
+		switch {
+		case r == utf8.RuneError && n == 1:
+			fmt.Fprintf(&b, `\x%02x`, s[i])
+		case r == '\n' && keepNewline:
+			b.WriteByte('\n')
+		case unseen(r) && r < 0x100:
+			fmt.Fprintf(&b, `\x%02x`, r)
+		case unseen(r):
+			fmt.Fprintf(&b, `\u{%04x}`, r)
+		default:
+			b.WriteString(s[i : i+n])
 		}
-		return -1
-	}, s)
+		i += n
+	}
+	return b.String()
 }
 
 type untrustedError struct{ msg string }

@@ -294,8 +294,8 @@ func cmdList(e *env, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(e.out, "vault %s (%q), root %s\nhead: record %d  policy %d  signer %s\n\n",
-		st.Vault, clean(st.Name), st.Root.ID(), st.Head.Seq, st.PolicyDoc.Number, st.Signer.Serial)
+	fmt.Fprintf(e.out, "vault %s (%s), root %s\nhead: record %d  policy %d  signer %s\n\n",
+		st.Vault, quote(st.Name), st.Root.ID(), st.Head.Seq, st.PolicyDoc.Number, st.Signer.Serial)
 	fmt.Fprintln(e.out, "records")
 	for _, r := range st.Records {
 		mark := ""
@@ -317,7 +317,7 @@ func cmdList(e *env, args []string) error {
 		for _, o := range b.Manifest.Objects {
 			total += o.Size
 		}
-		fmt.Fprintf(e.out, "  %s  record %-4d %s  %-6s %q%s\n", id, b.Seq, stamp(b.Time), size(int64(total)), clean(b.Manifest.Name), note)
+		fmt.Fprintf(e.out, "  %s  record %-4d %s  %-6s %s%s\n", id, b.Seq, stamp(b.Time), size(int64(total)), quote(b.Manifest.Name), note)
 	}
 	if *which == "" {
 		return nil
